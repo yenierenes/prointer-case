@@ -2,6 +2,7 @@
 [data-pi="prices"]{
   --pr-red:var(--pi-red,#E62623); --pr-ink:#0d0d0d; --pr-note:var(--body,#CFCFCF); --pr-line:var(--line,#2E2E2E);
   display:block; position:relative; font-family:var(--f-body,system-ui,sans-serif); color:var(--pr-note);
+  overflow-x:clip; overflow-clip-margin:20px;
 }
 [data-pi="prices"] *,[data-pi="prices"] *::before,[data-pi="prices"] *::after{box-sizing:border-box}
 [data-pi="prices"]>ol,[data-pi="prices"]>ul{
@@ -42,20 +43,18 @@
 .pi-prices__dec{margin-bottom:-.02em}
 .pi-prices__sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-/* arrival: a slight swing, then rest */
-.pi-prices--armed li .pi-prices__swing{opacity:0;transform:translateY(-16px) rotate(-8deg)}
+/* arrival: JS spring swings the tag around its pin; CSS only fades it in */
+.pi-prices--armed li .pi-prices__swing{opacity:0;transform:translate3d(0,-18px,0) rotate(-13deg);will-change:transform}
+.pi-prices--armed li.is-in .pi-prices__swing{opacity:1;transition:opacity .45s var(--e-out);transition-delay:var(--d,0ms)}
 .pi-prices--armed li .pi-prices__note{opacity:0;transform:translateY(10px)}
-.pi-prices--armed li.is-in .pi-prices__swing{animation:pi-prices-swing 1.7s cubic-bezier(.33,0,.2,1) both;animation-delay:var(--d,0ms)}
-.pi-prices--armed li.is-in .pi-prices__note{opacity:1;transform:none;transition:opacity .7s var(--e-out),transform .9s var(--e-out);transition-delay:calc(var(--d,0ms) + 350ms)}
-@keyframes pi-prices-swing{
-  0%{opacity:0;transform:translateY(-16px) rotate(-8deg)}
-  22%{opacity:1;transform:translateY(0) rotate(4.5deg)}
-  44%{transform:rotate(-2.4deg)}
-  64%{transform:rotate(1.1deg)}
-  82%{transform:rotate(-.4deg)}
-  100%{opacity:1;transform:none}
-}
+.pi-prices--armed li.is-in .pi-prices__note{opacity:1;transform:none;transition:opacity .7s var(--e-out),transform .9s var(--e-out);transition-delay:calc(var(--d,0ms) + 450ms)}
 
+/* digit rollers (price-flipper roll) */
+.pi-prices__roll{position:relative;display:inline-block;height:.8em;line-height:.8;overflow-x:visible;overflow-y:clip;overflow-clip-margin:.03em;vertical-align:top}
+.pi-prices__ghostd{visibility:hidden;display:block}
+.pi-prices__strip{position:absolute;left:-.2em;right:-.2em;top:0;text-align:center;will-change:transform}
+.pi-prices__strip i{display:block;height:.8em;font-style:normal}
+.pi-prices__roll.is-rolling .pi-prices__strip{transition:transform 1.6s cubic-bezier(.2,.75,.12,1) var(--rd,0ms)}
 @media (max-width:980px){
   [data-pi="prices"]>ol,[data-pi="prices"]>ul{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

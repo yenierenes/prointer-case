@@ -112,31 +112,49 @@
         cols.push(a);
       }
     }
+    var boxes = [], boxStart = 0;
     items.forEach(function (it) {
-      if (it.inv) blank(3, 6);
+      if (it.inv) { boxStart = cols.length; blank(3, 6); }
       for (var i = 0; i < it.text.length; i++) {
         put(it.text[i], it.col, it.inv);
         if (i < it.text.length - 1) blank(1, it.inv ? 6 : 0);
       }
-      if (it.inv) blank(3, 6);
+      if (it.inv) { blank(3, 6); boxes.push({ s: boxStart, e: cols.length }); }
       blank(6); put('◆', 5, false); blank(6);
     });
     var w = cols.length, data = new Uint8Array(CELL * w);
     for (var x = 0; x < w; x++) for (var y = 0; y < CELL; y++) data[y * w + x] = cols[x][y];
-    return { w: w, h: CELL, data: data };
+    return { w: w, h: CELL, data: data, boxes: boxes };
   }
   function upscale(r, s) {
     if (s === 1) return r;
     var w = r.w * s, h = r.h * s, d = new Uint8Array(w * h);
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) d[y * w + x] = r.data[((y / s) | 0) * r.w + ((x / s) | 0)];
-    return { w: w, h: h, data: d };
+    return { w: w, h: h, data: d, boxes: r.boxes.map(function (b) { return { s: b.s * s, e: b.e * s }; }) };
   }
 
   /* ---------- environment ---------- */
   var SHOT = /[?&]shot=1\b/.test(location.search);
   var mqRM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  function still() { return SHOT || mqRM.matches; }
 
   function hash(x, y) { var h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+
+  /* page scroll velocity in px/s, smoothed; measured from scrollY once per frame and shared by
+     every sign (self-contained: does not depend on the page publishing PI_FX). */
+  var VEL = { t: -1, y: 0, v: 0 };
+  function scrollVel(t) {
+    if (t === VEL.t) return VEL.v;
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var dt = VEL.t < 0 ? 0 : (t - VEL.t) / 1000;
+    if (dt > 0 && dt < 0.25) {
+      var raw = (y - VEL.y) / dt;
+      if (raw > 6000) raw = 6000; else if (raw < -6000) raw = -6000;
+      VEL.v += (raw - VEL.v) * Math.min(1, dt * 7);
+    } else VEL.v = 0;
+    VEL.t = t; VEL.y = y;
+    return VEL.v;
+  }
 
   function Sign(el) {
     this.el = el;
@@ -152,53 +170,83 @@
     var y = this.big ? 2 : 1, self = this;
     this.lines = defs.map(function (d, i) {
       var r = upscale(raster(d.items), d.s);
-      var line = { r: r, y: y, v: d.v, off: 0, label: plain(d.items) };
+      var line = { r: r, y: y, v: d.v, cur: d.v, off: 0, hov: 0, hovT: 0, on: 0, label: plain(d.items),
+                   boxes: r.boxes.map(function (b) { return { s: b.s, e: b.e, vis: false, t: -1e9 }; }) };
       y += r.h + (i < defs.length - 1 ? 3 : 0);
       return line;
     });
     this.rows = y + (this.big ? 2 : 1);
-    this.gapRows = [];
+    this.rowLine = new Int8Array(this.rows).fill(-1);
+    this.gap = new Uint8Array(this.rows);
+    this.lines.forEach(function (l, i) { for (var k = 0; k < l.r.h; k++) self.rowLine[l.y + k] = i; });
     if (this.big) for (var i = 0; i < this.lines.length - 1; i++) {
-      var a = this.lines[i].y + this.lines[i].r.h; this.gapRows.push([a, a + 3]);
+      var a = this.lines[i].y + this.lines[i].r.h; for (var k = a; k < a + 3; k++) this.gap[k] = 1;
     }
 
     el.classList.add('pi-led', this.big ? 'pi-led--big' : 'pi-led--thin', 'pi-led--live');
     el.setAttribute('role', 'img');
     el.setAttribute('aria-label', 'LED sign: ' + this.lines.map(function (l) { return l.label; }).join(' · '));
     el.innerHTML = '';
-    var stage = document.createElement('div'); stage.className = 'pi-led__stage';
-    this.cv = document.createElement('canvas'); this.cv.className = 'pi-led__px';
-    this.bl = document.createElement('canvas'); this.bl.className = 'pi-led__bloom';
-    this.cv.setAttribute('aria-hidden', 'true'); this.bl.setAttribute('aria-hidden', 'true');
-    stage.appendChild(this.bl); stage.appendChild(this.cv);
-    el.appendChild(stage);
-    if (this.big) { var glass = document.createElement('div'); glass.className = 'pi-led__glass'; el.appendChild(glass); }
-    this.stage = stage;
+    function mk(tag, cls, parent) { var n = document.createElement(tag); n.className = cls; n.setAttribute('aria-hidden', 'true'); parent.appendChild(n); return n; }
+    var clip = mk('div', 'pi-led__clip', el);
+    var stage = mk('div', 'pi-led__stage', clip);
+    this.bl = mk('canvas', 'pi-led__bloom', stage);
+    this.cv = mk('canvas', 'pi-led__px', stage);
+    var hstage = mk('div', 'pi-led__stage pi-led__stage--halo', el);
+    this.ha = mk('canvas', 'pi-led__halo', hstage);
+    if (this.big) mk('div', 'pi-led__glass', el);
+    this.stage = stage; this.hstage = hstage;
     this.ctx = this.cv.getContext('2d');
     this.bctx = this.bl.getContext('2d');
-    this.visible = false; this.raf = 0; this.last = 0;
+    this.hctx = this.ha.getContext('2d');
+    this.visible = false; this.raf = 0; this.last = 0; this.powered = !this.big || still();
+    if (this.powered) this.lines.forEach(function (l) { l.on = -1e9; });
+    else this.lines.forEach(function (l) { l.on = 1e12; });
 
     this.layout();
     if (window.ResizeObserver) new ResizeObserver(function () { self.layout(); }).observe(el);
     else window.addEventListener('resize', function () { self.layout(); });
 
+    var setVis = function (v) {
+      if (v === self.visible) return;
+      self.visible = v;
+      if (v && !self.powered) self.powerOn();
+      self.kick();
+    };
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) { es.forEach(function (e) { self.visible = e.isIntersecting; self.kick(); }); },
-        { rootMargin: '80px 0px' }).observe(el);
+      new IntersectionObserver(function (es) { es.forEach(function (e) { setVis(e.isIntersecting); }); },
+        { rootMargin: '60px 0px' }).observe(el);
     }
     // rect check: backs up IntersectionObserver in contexts that never deliver it
     var check = function () {
       var r = el.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight;
-      var v = r.bottom > -80 && r.top < vh + 80;
-      if (v !== self.visible) { self.visible = v; self.kick(); }
+      setVis(r.bottom > -60 && r.top < vh + 60);
     };
     window.addEventListener('scroll', check, { passive: true });
-    window.addEventListener('resize', check);
     check();
     document.addEventListener('visibilitychange', function () { self.kick(); });
-    if (mqRM.addEventListener) mqRM.addEventListener('change', function () { self.kick(); });
-    this.kick();
+    if (mqRM.addEventListener) mqRM.addEventListener('change', function () {
+      if (still()) { self.powered = true; self.lines.forEach(function (l) { l.on = -1e9; l.cur = l.v; l.hovT = 0; l.hov = 0; }); }
+      self.kick(); self.draw(performance.now());
+    });
+
+    if (this.big) {
+      el.addEventListener('pointermove', function (e) {
+        if (still()) return;
+        var r = self.stage.getBoundingClientRect(), row = Math.floor((e.clientY - r.top) / self.p);
+        var li = row >= 0 && row < self.rows ? self.rowLine[row] : -1;
+        self.lines.forEach(function (l, i) { l.hovT = i === li ? 1 : 0; });
+      });
+      el.addEventListener('pointerleave', function () { self.lines.forEach(function (l) { l.hovT = 0; }); });
+    }
   }
+
+  /* big panel: rows switch on one after another with a short flicker */
+  Sign.prototype.powerOn = function () {
+    this.powered = true;
+    var t0 = performance.now() + 220;
+    this.lines.forEach(function (l, i) { l.on = t0 + i * 300; });
+  };
 
   Sign.prototype.layout = function () {
     var el = this.el, W = el.clientWidth, H = el.clientHeight;
@@ -207,65 +255,114 @@
     var p = Math.max(2, Math.floor((H - padY * 2) / this.rows));
     var cols = this.big ? Math.floor((W - padY * 2) / p) : Math.ceil(W / p) + 1;
     this.p = p; this.cols = cols;
-    var cw = cols * p, ch = this.rows * p;
+    var cw = cols * p, ch = this.rows * p, R = this.rows;
     el.style.setProperty('--pi-led-p', p + 'px');
-    [this.cv, this.bl].forEach(function (c) { c.width = cols; c.height = this.rows; c.style.width = cw + 'px'; c.style.height = ch + 'px'; }, this);
-    this.stage.style.width = cw + 'px'; this.stage.style.height = ch + 'px';
-    this.img = this.ctx.createImageData(cols, this.rows);
-    this.bimg = this.bctx.createImageData(cols, this.rows);
-    // per-LED brightness spread: physical LEDs are never perfectly even
-    this.gain = new Float32Array(cols * this.rows);
-    for (var y = 0; y < this.rows; y++) for (var x = 0; x < cols; x++) this.gain[y * cols + x] = 0.84 + 0.16 * hash(x, y);
-    this.drawn = null;
-    this.draw(true);
+    [this.cv, this.bl, this.ha].forEach(function (c) { c.width = cols; c.height = R; c.style.width = cw + 'px'; c.style.height = ch + 'px'; });
+    [this.stage, this.hstage].forEach(function (s) { s.style.width = cw + 'px'; s.style.height = ch + 'px'; });
+    this.img = this.ctx.createImageData(cols, R);
+    this.bimg = this.bctx.createImageData(cols, R);
+    // physical LEDs are never perfectly even: fixed gain + a slow individual twinkle phase
+    this.gain = new Float32Array(cols * R);
+    this.ph = new Float32Array(cols * R);
+    for (var y = 0; y < R; y++) for (var x = 0; x < cols; x++) {
+      this.gain[y * cols + x] = 0.82 + 0.18 * hash(x, y);
+      this.ph[y * cols + x] = hash(x + 7919, y + 104729) * 6.283;
+    }
+    this.lines.forEach(function (l) { l.mul = new Float32Array(cols); });
+    this.draw(performance.now());
   };
 
-  Sign.prototype.draw = function (force) {
+  /* line brightness at time t: off before its power-on, then a flicker, then steady */
+  function power(l, i, t) {
+    var d = t - l.on;
+    if (d < 0) return 0;
+    if (d > 460) return 1;
+    var f = hash(Math.floor(d / 40), i * 31 + 7);
+    return f > 0.5 ? 0.55 + 0.45 * hash(i, Math.floor(d / 40)) : (f > 0.3 ? 0.12 : 0);
+  }
+
+  Sign.prototype.draw = function (t) {
     if (!this.img) return;
-    var key = this.lines.map(function (l) { return Math.floor(l.off); }).join(',');
-    if (!force && key === this.drawn) return;
-    this.drawn = key;
-    var cols = this.cols, R = this.rows, d = this.img.data, b = this.bimg.data, gain = this.gain;
-    var lineAt = new Array(R), gap = new Uint8Array(R);
-    this.lines.forEach(function (l) { for (var y = 0; y < l.r.h; y++) lineAt[l.y + y] = l; });
-    this.gapRows.forEach(function (g) { for (var y = g[0]; y < g[1]; y++) gap[y] = 1; });
+    var cols = this.cols, R = this.rows, d = this.img.data, b = this.bimg.data, gain = this.gain, ph = this.ph;
+    var live = !still(), tw = t * 0.0021;
+    // refresh shimmer: a soft bright band rolls down the sign every few seconds
+    var scanY = live ? ((t % 3400) / 1700) * (R + 12) - 6 : -99;
+    var lines = this.lines, rowLine = this.rowLine, gap = this.gap;
+    var lstate = lines.map(function (l, i) {
+      var w = l.r.w, start = ((Math.floor(l.off) % w) + w) % w;
+      // price boxes: pulse once each time one scrolls into view
+      var mul = l.mul;
+      for (var c = 0; c < cols; c++) mul[c] = 1;
+      l.boxes.forEach(function (bx) {
+        var bw = bx.e - bx.s, xs = ((bx.s - start) % w + w) % w;
+        var vis = xs < cols || xs > w - bw;
+        if (vis && !bx.vis && live) bx.t = t;
+        bx.vis = vis;
+        var k = t - bx.t;
+        if (vis && k >= 0 && k < 640) {
+          var boost = 1 + 0.75 * Math.sin(Math.PI * k / 640);
+          var x0 = xs > w - bw ? xs - w : xs;
+          for (var x = Math.max(0, x0); x < Math.min(cols, x0 + bw); x++) mul[x] = boost;
+        }
+      });
+      var bright = live ? power(l, i, t) * (1 + 0.32 * l.hov) : 1;
+      return { start: start, mul: mul, bright: bright };
+    });
     for (var y = 0; y < R; y++) {
-      var l = lineAt[y], ly = l ? y - l.y : 0, start = l ? (((Math.floor(l.off)) % l.r.w) + l.r.w) % l.r.w : 0;
+      var li = rowLine[y], l = li >= 0 ? lines[li] : null, st = li >= 0 ? lstate[li] : null, ly = l ? y - l.y : 0;
+      var sd = (y - scanY) / 2.6, scan = 1 + 0.16 * Math.exp(-sd * sd);
       for (var x = 0; x < cols; x++) {
-        var i = (y * cols + x) * 4, v = 0;
+        var i = (y * cols + x) * 4, k = y * cols + x;
         if (gap[y]) { d[i + 3] = 0; b[i + 3] = 0; continue; }
-        if (l) { var sx = start + x; if (sx >= l.r.w) sx -= l.r.w; if (sx >= l.r.w) sx %= l.r.w; v = l.r.data[ly * l.r.w + sx]; }
-        var g = gain[y * cols + x];
+        var v = 0;
+        if (l && st.bright > 0) { var sx = (st.start + x) % l.r.w; v = l.r.data[ly * l.r.w + sx]; }
+        var g = gain[k];
         if (v) {
           var c = PAL[v];
-          d[i] = c[0] * g; d[i + 1] = c[1] * g; d[i + 2] = c[2] * g; d[i + 3] = 255;
-          b[i] = c[0]; b[i + 1] = c[1]; b[i + 2] = c[2]; b[i + 3] = v === 5 ? 60 : v === 6 ? 120 : 255;
+          var m = st.bright * st.mul[x] * scan * (live ? 0.95 + 0.05 * Math.sin(tw * (1 + (ph[k] % 1)) + ph[k]) : 1);
+          d[i] = c[0] * g * m; d[i + 1] = c[1] * g * m; d[i + 2] = c[2] * g * m; d[i + 3] = 255;
+          var bm = Math.min(1, m);
+          b[i] = c[0]; b[i + 1] = c[1]; b[i + 2] = c[2];
+          b[i + 3] = (v === 5 ? 60 : v === 6 ? 120 : 255) * bm * (st.mul[x] > 1 ? 1 : 0.92);
         } else {
-          d[i] = OFF[0] * g; d[i + 1] = OFF[1] * g; d[i + 2] = OFF[2] * g; d[i + 3] = 255;
+          var o = g * (scan > 1.04 ? 1.15 : 1);
+          d[i] = OFF[0] * o; d[i + 1] = OFF[1] * o; d[i + 2] = OFF[2] * o; d[i + 3] = 255;
           b[i + 3] = 0;
         }
       }
     }
     this.ctx.putImageData(this.img, 0, 0);
     this.bctx.putImageData(this.bimg, 0, 0);
+    this.hctx.clearRect(0, 0, cols, R);
+    this.hctx.drawImage(this.bl, 0, 0);
   };
 
   Sign.prototype.kick = function () {
-    var run = this.visible && !document.hidden && !mqRM.matches && !SHOT;
     var self = this;
+    var run = this.visible && !document.hidden && !still();
     if (run && !this.raf) {
       this.last = 0;
       var tick = function (t) {
-        if (!(self.visible && !document.hidden && !mqRM.matches)) { self.raf = 0; return; }
+        if (!(self.visible && !document.hidden && !still())) { self.raf = 0; return; }
         var dt = self.last ? Math.min(0.1, (t - self.last) / 1000) : 0; self.last = t;
-        self.lines.forEach(function (l) { l.off += l.v * dt; if (Math.abs(l.off) > l.r.w * 1000) l.off = 0; });
-        self.draw(false);
+        var vel = scrollVel(t);
+        self.lines.forEach(function (l) {
+          l.hov += (l.hovT - l.hov) * Math.min(1, dt * 7);
+          var dir = l.v >= 0 ? 1 : -1;
+          // own pace, slowed under the pointer, pushed (or briefly reversed) by page scrolling
+          var target = l.v * (1 - 0.78 * l.hov) + dir * vel * 0.05 * (l.r.h > CELL ? 1.3 : 1);
+          if (target > 320) target = 320; else if (target < -320) target = -320;
+          l.cur += (target - l.cur) * Math.min(1, dt * 5);
+          l.off += l.cur * dt;
+          if (Math.abs(l.off) > l.r.w * 1000) l.off = l.off % l.r.w;
+        });
+        self.draw(t);
         self.raf = requestAnimationFrame(tick);
       };
       this.raf = requestAnimationFrame(tick);
     }
     if (!run && this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
-    if (!run && mqRM.matches) { this.lines.forEach(function (l) { l.off = 0; }); this.draw(true); }
+    if (!run && still()) { this.lines.forEach(function (l) { l.off = 0; }); this.draw(0); }
   };
 
   function init(root) {

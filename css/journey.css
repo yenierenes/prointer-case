@@ -105,3 +105,18 @@
 
 /* page integration: breathing room for the static row (no JS, phones, reduced motion) */
 .pi-journey__row-wrap{padding-top:clamp(72px,8vw,128px);padding-bottom:clamp(72px,8vw,128px)}
+
+/* ---------- effects pass ---------- */
+.pi-journey__feed{position:absolute;inset:0;will-change:transform}
+.pi-journey__prev{position:absolute;left:0;right:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 6%}
+.pi-journey__prev-img{display:block;flex:1;min-height:0;margin:0 -6.5% 12px;background:linear-gradient(135deg,#e4e4e4,#d4d4d4)}
+.pi-journey__prev .pi-journey__icons{margin-bottom:8px}
+.pi-journey__cshadow{position:absolute;left:0;top:0;z-index:3;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,0));filter:blur(8px);opacity:0;pointer-events:none;will-change:transform,opacity}
+.pi-journey__ghost{position:absolute;left:0;top:0;z-index:5;border-radius:10px;overflow:hidden;opacity:0;pointer-events:none;transform-origin:50% 50%;will-change:transform,opacity}
+.pi-journey__ghost img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pi-journey__gloss{position:absolute;inset:-25%;z-index:2;pointer-events:none;mix-blend-mode:screen;opacity:0;will-change:transform,opacity;
+  background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.26) 50%,transparent 62%)}
+.pi-journey__ring{will-change:transform,opacity}
+.pi-journey__marker{position:absolute;left:0;top:-5px;width:12px;height:12px;margin-left:-1px;border-radius:50%;background:var(--j-green);
+  box-shadow:0 0 0 4px rgba(0,181,56,.18),0 0 14px rgba(0,181,56,.55);will-change:transform}
+.pi-journey__shelf-edge{will-change:transform}

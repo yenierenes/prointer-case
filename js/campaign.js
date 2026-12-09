@@ -1,5 +1,5 @@
-/* Device: campaign — one large badge flips through the four campaign names; the shared parts stay still.
-   Fills every [data-pi="campaign"]. Exposes only window.PiCampaign.init(el). */
+/* Device: campaign — one large badge coin-flips through the four campaign names; the shared parts stay still
+   (and are visibly "held" during each flip). Fills every [data-pi="campaign"]. Exposes only window.PiCampaign.init(el). */
 (function () {
   "use strict";
   var DATA = [
@@ -8,10 +8,11 @@
     { name: "Du Bon au Bon Prix!", date: "Oct–Dec 2026", img: "pi_badge_3.webp" },
     { name: "Offre Flash", date: "1–6 Dec 2026", img: "pi_badge_4.webp" }
   ];
-  var DUR = 2200;
+  var DUR = 2200, FLIP = 820;
   var qs = (function () { try { return new URLSearchParams(location.search); } catch (e) { return null; } })();
   var SHOT = !!(qs && qs.get("shot") === "1");
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  var LOCK = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/></svg>';
 
   function h(tag, cls, html) { var n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
 
@@ -33,28 +34,39 @@
     stage.id = uid + "-stage";
     stage.setAttribute("role", "tabpanel");
     stage.setAttribute("aria-live", "polite");
-    var badges = DATA.map(function (d, i) {
-      var f = h("figure", "pi-campaign__badge");
-      var img = new Image(520, 520);
-      img.src = base + d.img; img.alt = d.name + " campaign badge, " + d.date; img.decoding = "async";
-      if (i > 0) img.loading = "eager";
-      f.appendChild(img); stage.appendChild(f); return f;
-    });
+    var shadow = h("span", "pi-campaign__shadow"); shadow.setAttribute("aria-hidden", "true");
+    var coin = h("div", "pi-campaign__coin");
+    function face(cls) {
+      var f = h("figure", "pi-campaign__face " + cls);
+      var img = new Image(520, 520); f.appendChild(img);
+      var sh = h("span", "pi-campaign__shine"); sh.setAttribute("aria-hidden", "true"); f.appendChild(sh);
+      coin.appendChild(f); return { f: f, img: img, shine: sh };
+    }
+    var front = face("pi-campaign__face--front"), back = face("pi-campaign__face--back");
+    back.f.setAttribute("aria-hidden", "true"); back.img.alt = "";
+    stage.appendChild(shadow); stage.appendChild(coin);
     var count = h("p", "pi-campaign__count"); count.setAttribute("aria-hidden", "true");
     stage.appendChild(count);
     body.appendChild(stage);
+    // preload every badge so a flip never waits
+    var pre = DATA.map(function (d) { var i = new Image(); i.src = base + d.img; return i; });
 
     var shared = h("div", "pi-campaign__shared");
     shared.appendChild(h("p", "pi-campaign__shared-h", "What every offer shares"));
     var parts = h("ul", "pi-campaign__parts");
+    var held = [];
     [["date", "Date band", 750, 160, "Date band: DU 26 AU 29 NOVEMBRE"],
      ["price", "Price box", 330, 222, "Red price box: les 5 kg à 25,99 €"],
      ["origin", "Origin tag", 400, 160, "Origin tag: Origine Pays-Bas"]].forEach(function (p) {
       var li = h("li", "pi-campaign__part pi-campaign__part--" + p[0]);
-      var fig = h("figure", ""); fig.style.margin = "0";
+      var fig = h("figure", "pi-campaign__fig");
+      var wrap = h("span", "pi-campaign__pin");
       var img = new Image(p[2], p[3]); img.src = base + "pi_part_" + p[0] + ".webp"; img.alt = p[4]; img.decoding = "async";
-      fig.appendChild(img); fig.appendChild(h("figcaption", "", p[1]));
+      var lock = h("span", "pi-campaign__lock", LOCK);
+      wrap.appendChild(img); wrap.appendChild(lock);
+      fig.appendChild(wrap); fig.appendChild(h("figcaption", "", p[1]));
       li.appendChild(fig); parts.appendChild(li);
+      held.push({ img: img, lock: lock });
     });
     shared.appendChild(parts);
     body.appendChild(shared);
@@ -63,9 +75,9 @@
     var tabs = h("div", "pi-campaign__tabs");
     tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Campaign names");
     var tabBtns = DATA.map(function (d, i) {
-      var b = h("button", "pi-campaign__tab", '<span class="pi-campaign__tab-name"></span><span class="pi-campaign__tab-date"></span>');
+      var b = h("button", "pi-campaign__tab", '<span class="pi-campaign__tab-name"></span><span class="pi-campaign__tab-date"></span><span class="pi-campaign__bar" aria-hidden="true"><i></i></span>');
       b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", stage.id);
-      b.firstChild.textContent = d.name; b.lastChild.textContent = d.date;
+      b.children[0].textContent = d.name; b.children[1].textContent = d.date;
       b.addEventListener("click", function () { go(i, true); });
       b.addEventListener("keydown", function (e) {
         var k = e.key, n = null;
@@ -77,9 +89,13 @@
     });
     el.appendChild(tabs);
 
-    var cur = -1, shown = -1, swapT = 0, timer = 0, inView = false, hover = false;
+    var cur = -1, backIdx = 0, timer = 0, inView = false, hover = false, flipping = null;
     var still = SHOT || mq.matches;
-    var ease = "cubic-bezier(.16,1,.3,1)";
+
+    function setFace(fc, i) {
+      fc.img.src = base + DATA[i].img;
+      if (fc === front) fc.img.alt = DATA[i].name + " campaign badge, " + DATA[i].date;
+    }
 
     function paint(i) {
       tabBtns.forEach(function (b, j) {
@@ -89,38 +105,71 @@
         b.tabIndex = on ? 0 : -1;
       });
       count.innerHTML = "<b>0" + (i + 1) + "</b> / 0" + DATA.length;
-      // restart the fill bar
-      var on = tabBtns[i]; on.classList.remove("is-on"); void on.offsetWidth; on.classList.add("is-on");
+      restartBar();
+    }
+    function restartBar() {
+      tabBtns.forEach(function (b) { var bar = b.querySelector(".pi-campaign__bar i"); if (bar.getAnimations) bar.getAnimations().forEach(function (a) { a.cancel(); }); });
+      if (still || cur < 0 || !tabBtns[cur].animate) return;
+      var bar = tabBtns[cur].querySelector(".pi-campaign__bar i");
+      bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: DUR, easing: "linear", fill: "forwards" });
+      if (!playing()) bar.getAnimations().forEach(function (a) { a.pause(); });
+    }
+
+    function hold() {
+      held.forEach(function (p, k) {
+        var d = { duration: FLIP + 260, delay: k * 70, easing: "cubic-bezier(.16,1,.3,1)" };
+        p.lock.animate([
+          { opacity: 0, transform: "scale(.4) rotate(-20deg)" },
+          { opacity: 1, transform: "scale(1.12) rotate(0deg)", offset: 0.28 },
+          { opacity: 1, transform: "scale(1)", offset: 0.72 },
+          { opacity: 0, transform: "scale(.9)" }
+        ], d);
+        p.img.animate([
+          { transform: "none" },
+          { transform: "translate3d(0,1.5px,0) scale(.985)", offset: 0.3 },
+          { transform: "none" }
+        ], { duration: 620, delay: k * 70, easing: "cubic-bezier(.33,0,.2,1)" });
+      });
+    }
+
+    function flipTo(i) {
+      if (flipping) { var f0 = flipping; flipping = null; f0.cancel(); setFace(front, backIdx); }
+      setFace(back, i); backIdx = i;
+      var go_ = function () {
+        var a = coin.animate([
+          { transform: "rotateX(0deg) rotateY(0deg) scale(1)" },
+          { transform: "rotateX(8deg) rotateY(90deg) scale(.9)", offset: 0.5 },
+          { transform: "rotateX(0deg) rotateY(180deg) scale(1)" }
+        ], { duration: FLIP, easing: "cubic-bezier(.62,0,.3,1)" });
+        flipping = a;
+        shadow.animate([
+          { transform: "scaleX(1)", opacity: 1 },
+          { transform: "scaleX(.35)", opacity: 0.55, offset: 0.5 },
+          { transform: "scaleX(1)", opacity: 1 }
+        ], { duration: FLIP, easing: "cubic-bezier(.62,0,.3,1)" });
+        [front.shine, back.shine].forEach(function (s, k) {
+          s.animate([
+            { transform: "translate3d(-120%,0,0)", opacity: 0 },
+            { opacity: 1, offset: 0.45 },
+            { transform: "translate3d(120%,0,0)", opacity: 0 }
+          ], { duration: FLIP * 0.9, delay: k * FLIP * 0.1, easing: "cubic-bezier(.4,0,.2,1)" });
+        });
+        hold();
+        setTimeout(function () {
+          if (flipping !== a) return;
+          setFace(front, i);
+          flipping = null;
+        }, FLIP);
+      };
+      if (back.img.decode) back.img.decode().then(go_, go_); else go_();
     }
 
     function go(i, user) {
       if (i === cur) { if (user) schedule(); return; }
+      var first = cur < 0;
       cur = i;
-      clearTimeout(swapT);
-      var inB = badges[i], outB = shown >= 0 ? badges[shown] : null;
-      function show() {
-        badges.forEach(function (b, j) {
-          if (b.getAnimations) b.getAnimations().forEach(function (a) { a.cancel(); });
-          b.classList.toggle("is-on", j === i);
-        });
-        shown = i;
-      }
-      if (!still && outB && outB !== inB && inB.animate) {
-        badges.forEach(function (b) { if (b !== outB && b.getAnimations) b.getAnimations().forEach(function (a) { a.cancel(); }); b.classList.toggle("is-on", b === outB); });
-        outB.animate([
-          { transform: "rotateY(0deg) scale(1)" },
-          { transform: "rotateY(-90deg) scale(.94)" }
-        ], { duration: 240, easing: "cubic-bezier(.55,0,1,.45)", fill: "forwards" });
-        swapT = setTimeout(function () {
-          show();
-          inB.animate([
-            { transform: "rotateY(90deg) scale(.94)" },
-            { transform: "rotateY(0deg) scale(1)" }
-          ], { duration: 560, easing: ease });
-        }, 240);
-      } else {
-        show();
-      }
+      if (first || still || !coin.animate) setFace(front, i);
+      else flipTo(i);
       paint(i);
       if (user) schedule();
     }
@@ -129,27 +178,27 @@
     function schedule() {
       clearTimeout(timer);
       el.classList.toggle("is-playing", !still);
-      el.classList.toggle("is-paused", !playing());
-      if (playing()) timer = setTimeout(function () { go((cur + 1) % DATA.length); schedule(); }, DUR);
+      tabBtns.forEach(function (b) { var bar = b.querySelector(".pi-campaign__bar i"); if (bar.getAnimations) bar.getAnimations().forEach(function (a) { if (playing()) a.play(); else a.pause(); }); });
+      if (playing()) timer = setTimeout(function () { go((cur + 1) % DATA.length); schedule(); }, remaining());
     }
-    function resume() {
-      // restart the current item's cycle so the fill bar and the timer agree
-      if (playing()) { paint(cur); }
-      schedule();
+    function remaining() {
+      var bar = cur >= 0 && tabBtns[cur].querySelector(".pi-campaign__bar i");
+      var a = bar && bar.getAnimations && bar.getAnimations()[0];
+      return a && a.currentTime != null ? Math.max(60, DUR - a.currentTime) : DUR;
     }
 
     el.addEventListener("mouseenter", function () { hover = true; schedule(); });
-    el.addEventListener("mouseleave", function () { hover = false; resume(); });
+    el.addEventListener("mouseleave", function () { hover = false; schedule(); });
     el.addEventListener("focusin", function () { hover = true; schedule(); });
-    el.addEventListener("focusout", function (e) { if (!el.contains(e.relatedTarget)) { hover = false; resume(); } });
-    document.addEventListener("visibilitychange", resume);
-    if (mq.addEventListener) mq.addEventListener("change", function () { still = SHOT || mq.matches; resume(); });
+    el.addEventListener("focusout", function (e) { if (!el.contains(e.relatedTarget)) { hover = false; schedule(); } });
+    document.addEventListener("visibilitychange", schedule);
+    if (mq.addEventListener) mq.addEventListener("change", function () { still = SHOT || mq.matches; restartBar(); schedule(); });
 
     go(0);
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (en) {
         var v = en[0].isIntersecting;
-        if (v !== inView) { inView = v; resume(); }
+        if (v !== inView) { inView = v; schedule(); }
       }, { threshold: 0.35 }).observe(el);
     } else { inView = true; schedule(); }
   }

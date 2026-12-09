@@ -1,0 +1,104 @@
+/* Pro-Inter case page — effects layer (fx.js). Everything here is gated by html.anim (JS on,
+   no ?shot=1, no reduced motion) or by html.fx / html.fx-ptr, which fx.js sets. Only transform,
+   opacity, clip-path, filter and mask animate. */
+
+@property --dot{syntax:'<length>';inherits:false;initial-value:8px}
+
+/* ---------- 1. opening: deep green, swept away by the curved band ---------- */
+.fx-intro{display:none}
+.anim .fx-intro{display:block;position:fixed;inset:0;z-index:300;pointer-events:none;overflow:hidden;
+  animation:fx-failsafe 0s linear 4s forwards}
+.anim .fx-intro.done{visibility:hidden}
+@keyframes fx-failsafe{to{visibility:hidden}}
+.fx-intro span{position:absolute;top:-6%;bottom:-6%;left:-46%;width:150%;transform:translate3d(0,0,0);
+  border-radius:44% 0 0 22% / 100% 0 0 52%;transition:transform 1.05s var(--e-inout);will-change:transform}
+.fx-intro__band{background:linear-gradient(90deg,var(--pi-green),var(--pi-leaf) 9%,var(--pi-deep) 26%)}
+.fx-intro__cover{background:var(--pi-deep)}
+.fx-intro.go .fx-intro__cover{transform:translate3d(104%,0,0)}
+.fx-intro.go .fx-intro__band{transform:translate3d(104%,0,0);transition-delay:.13s}
+
+/* ---------- 2. LED resolve: dot matrix -> full picture ---------- */
+.fx .media,.fx .fan-card,.fx .cover{background:transparent}
+.fx img.fx-led{--cell:11px;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 var(--dot),transparent calc(var(--dot) + .6px));
+          mask-image:radial-gradient(circle at 50% 50%,#000 var(--dot),transparent calc(var(--dot) + .6px));
+  -webkit-mask-size:var(--cell) var(--cell);mask-size:var(--cell) var(--cell);
+  -webkit-mask-position:0 0;mask-position:0 0;
+  transition:--dot .95s cubic-bezier(.6,0,.3,1) var(--gd,0ms),filter .95s cubic-bezier(.5,0,.3,1) var(--gd,0ms),scale 1.4s var(--e-out) var(--gd,0ms)}
+.fx img.fx-led.fx-wait{--dot:1.15px;filter:blur(6px) saturate(1.35) brightness(1.15);scale:1.06}
+.fx img.fx-led.fx-done{-webkit-mask-image:none;mask-image:none;filter:none;transition:none}
+/* shadows of tilted objects appear with the picture, not before it */
+.fx .fan-card,.fx .cover{transition:transform 1.3s var(--e-out),box-shadow .8s ease}
+.fx .fan:not(.in) .fan-card,.fx .table:not(.in) .cover{box-shadow:none}
+
+/* ---------- 3. depth: inner parallax frames ---------- */
+.fx [data-depth] img{transform:scale(1.12);will-change:translate}
+
+/* ---------- curved band: section entrances only ---------- */
+.fx-band{position:absolute;left:0;top:0;width:100%;height:clamp(46px,7vw,110px);z-index:2;pointer-events:none;
+  clip-path:inset(0 100% 0 0)}
+.fx-band svg{display:block;width:100%;height:100%}
+.fx-band.go{animation:fx-band 1.5s var(--e-inout) forwards}
+@keyframes fx-band{0%{clip-path:inset(0 100% 0 0)}45%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 100%)}}
+.fx .fx-has-band{position:relative}
+
+/* ---------- 4. text that fills ---------- */
+.fx .fw{transition:opacity .25s linear}
+.fx .ch-n{font-variant-numeric:tabular-nums}
+
+/* ---------- 5. pointer: cursor, glare, spotlight, lightbox ---------- */
+.fx-cursor{position:fixed;left:0;top:0;z-index:400;pointer-events:none;width:0;height:0}
+.fx-cursor__disc{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;background:var(--white);
+  display:flex;align-items:center;justify-content:center;transform:scale(.1);transition:transform .45s var(--e-out),background-color .3s;
+  mix-blend-mode:difference}
+.fx-cursor__label{font:700 13px/1 var(--f-body);letter-spacing:.04em;color:var(--ink);opacity:0;transform:scale(.6);transition:opacity .25s,transform .45s var(--e-out);white-space:nowrap}
+.fx-cursor.is-on .fx-cursor__disc{transform:scale(1);mix-blend-mode:normal}
+.fx-cursor.is-on .fx-cursor__label{opacity:1;transform:none}
+.fx-cursor.is-hidden .fx-cursor__disc{transform:scale(0)}
+.fx-cursor.is-cta .fx-cursor__disc{background:var(--white)}
+
+.fx-glare{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;opacity:0;
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.32),rgba(255,255,255,0) 52%);mix-blend-mode:soft-light}
+.fx-ptr .fan,.fx-ptr .table,.fx-ptr .rail-row,.fx-ptr .run-row{perspective:1100px}
+.fx-ptr .fan-card,.fx-ptr .cover,.fx-ptr .rail-card,.fx-ptr .run-card{will-change:transform}
+.fx-ptr .fan{cursor:grab;touch-action:pan-y}
+.fx-ptr .fan.is-drag{cursor:grabbing}
+.fx-ptr .fan.is-drag .fan-card{transition:transform .18s linear}
+/* drag spreads or gathers the fan */
+.fx-ptr .fan.in .fan-card:nth-child(1){transform:translate3d(calc(5% + (1 - var(--spread,1)) * 62%),5%,0) rotate(calc(-5deg * var(--spread,1)))}
+.fx-ptr .fan.in .fan-card:nth-child(3){transform:translate3d(calc(-5% - (1 - var(--spread,1)) * 62%),5%,0) rotate(calc(5deg * var(--spread,1)))}
+.fx-ptr .fan.in:not(.is-drag) .fan-card:nth-child(n):hover{transform:translate3d(0,-4%,0) rotate(0);z-index:4;transition-duration:.6s}
+
+.fx-spot{position:fixed;left:0;top:0;width:760px;height:760px;margin:-380px 0 0 -380px;z-index:-1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.055),rgba(255,255,255,0) 62%);opacity:0;transition:opacity .5s ease;will-change:transform}
+.fx-spot.is-on{opacity:1}
+
+.fx-lb{position:fixed;inset:0;z-index:350;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;
+  background:rgba(10,10,10,.94);opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s;cursor:zoom-out}
+.fx-lb.is-open{opacity:1;visibility:visible;transition:opacity .35s ease}
+.fx-lb img{max-width:100%;max-height:92vh;width:auto;height:auto;border-radius:10px;transform:scale(.96);transition:transform .5s var(--e-out)}
+.fx-lb.is-open img{transform:none}
+.fx-lb button{position:absolute;top:18px;right:22px;background:none;border:1px solid rgba(255,255,255,.3);color:var(--white);border-radius:999px;
+  font:700 14px/1 var(--f-body);padding:10px 16px;cursor:pointer}
+.fx-view{cursor:zoom-in}
+
+/* ---------- 6. page background cross-fade + sign-off marquee ---------- */
+.fx-bg{position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--bg)}
+.fx-xfade .hero,.fx-xfade .challenge,.fx-xfade .paper{background:transparent}
+.fx-marquee{position:absolute;left:0;top:50%;z-index:0;pointer-events:none;white-space:nowrap;
+  font-family:var(--f-display);font-size:clamp(120px,19vw,300px);line-height:1;letter-spacing:-.03em;color:transparent;
+  -webkit-text-stroke:1px rgba(255,255,255,.12);transform:translate3d(0,-50%,0);will-change:transform}
+.fx-marquee span{display:inline-block;padding-right:.4em}
+.fx .signoff{position:relative;overflow:hidden}
+.fx .signoff .wrap{position:relative;z-index:1}
+
+/* ---------- 7. #prointercase: staggered LED flicker ---------- */
+.fx .hashtag .ch{opacity:0}
+.fx .hashtag.fx-on .ch{animation:fx-flick .8s steps(1,end) calc(var(--ci,0) * 55ms) both}
+@keyframes fx-flick{
+  0%{opacity:0}12%{opacity:1;text-shadow:0 0 .18em rgba(255,255,255,.55)}24%{opacity:.12}36%{opacity:1}
+  48%{opacity:.4}60%{opacity:1;text-shadow:0 0 .12em rgba(255,255,255,.35)}100%{opacity:1;text-shadow:none}}
+
+@media (prefers-reduced-motion:reduce){
+  .fx-intro,.fx-cursor,.fx-spot,.fx-marquee,.fx-band{display:none!important}
+}

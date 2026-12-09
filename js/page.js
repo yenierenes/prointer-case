@@ -43,11 +43,12 @@
       });
     })(h, false);
     h.innerHTML = '';
-    var spans = [];
+    var spans = [], wi = 0;
     words.forEach(function (w, i) {
       if (w.br) { h.appendChild(doc.createElement('br')); return; }
       var s = doc.createElement('span');
       s.className = 'w';
+      s.style.setProperty('--wi', wi++);
       w.parts.forEach(function (p) {
         if (p.lt) { var e = doc.createElement('span'); e.className = 'lt'; e.textContent = p.t; s.appendChild(e); }
         else s.appendChild(doc.createTextNode(p.t));
@@ -119,10 +120,13 @@
     if (!hero) return;
     var parts = $$('[data-rv], [data-split]', hero);
     if (!anim) { parts.forEach(function (el) { el.classList.add('in'); }); hero.classList.add('go'); return; }
+    var intro = doc.querySelector('.fx-intro');
     void hero.offsetWidth; // commit the covered state before starting the sweep
     setTimeout(function () {
       hero.classList.add('go');
-      setTimeout(function () { parts.forEach(function (el) { el.classList.add('in'); }); }, 850);
+      if (intro) intro.classList.add('go');
+      setTimeout(function () { parts.forEach(function (el) { el.classList.add('in'); }); }, 480);
+      if (intro) setTimeout(function () { intro.classList.add('done'); }, 1400);
     }, 60);
   }
 
@@ -167,20 +171,25 @@
     }
   }
 
-  /* ---------- one rAF scroll loop ---------- */
+  /* ---------- the one rAF loop ----------
+     Runs on scroll / resize / pointer kicks, and keeps running while any subscriber
+     (fx.js) reports it is still settling. Subscribers: PI.onFrame(fn(state) -> bool). */
   var bar = doc.getElementById('progress');
   var topbar = doc.getElementById('topbar');
   var rail = doc.querySelector('[data-rail]');
   var railRow = rail && rail.querySelector('.rail-row');
   var pars = $$('[data-par]');
-  var ticking = false;
+  var ticking = false, subs = [];
 
   function requestTick() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
 
-  function update() {
+  function update(now) {
     ticking = false;
     var y = window.pageYOffset || root.scrollTop;
     var vh = window.innerHeight, vw = window.innerWidth;
+    var more = false, st = { y: y, vh: vh, vw: vw, t: now || 0, anim: anim };
+    for (var si = 0; si < subs.length; si++) { if (subs[si](st)) more = true; }
+    if (more) requestTick();
     var max = Math.max(1, root.scrollHeight - vh);
     if (bar) bar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, y / max)).toFixed(4) + ')';
     if (topbar) topbar.classList.toggle('solid', y > 40);
@@ -213,4 +222,6 @@
   window.PI = window.PI || {};
   window.PI.shot = shot;
   window.PI.anim = anim;
+  window.PI.onFrame = function (fn) { subs.push(fn); requestTick(); };
+  window.PI.kick = requestTick;
 })();

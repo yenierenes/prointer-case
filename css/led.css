@@ -3,12 +3,16 @@
   --pi-led-p:4px;                 /* LED pitch, set by JS from the element size */
   --pi-led-bg:#070707;
   position:relative; display:block; overflow:hidden; box-sizing:border-box;
+  isolation:isolate;
   background-color:var(--pi-led-bg);
   /* unlit LED grid: visible before JS and behind the canvas */
   background-image:radial-gradient(circle at 50% 50%, #1d1817 0 34%, transparent 42%);
   background-size:var(--pi-led-p) var(--pi-led-p);
   contain:layout paint;
 }
+/* live: the band itself clips the LEDs, but the halo may spill onto the page */
+[data-pi="led"].pi-led--live{overflow:visible; contain:layout;}
+.pi-led__clip{position:absolute; inset:0; overflow:hidden; border-radius:inherit; z-index:1;}
 /* thin: full-width band */
 [data-pi="led"]:not([data-size="big"]){
   width:100%; height:52px;
@@ -42,6 +46,10 @@
 }
 .pi-led--live .pi-led__px{ z-index:1; }
 .pi-led--live .pi-led__bloom{ z-index:2; }
+/* soft glow halo cast onto the page around the sign (ink overflow only: no layout, no scroll) */
+.pi-led__stage--halo{z-index:2; pointer-events:none;}
+.pi-led__halo{position:absolute; left:0; top:0; display:block; filter:blur(calc(var(--pi-led-p) * 4)) saturate(1.3); opacity:.42; mix-blend-mode:screen; transform:scale(1.02,1.5); transform-origin:50% 50%;}
+.pi-led--big .pi-led__halo{opacity:.3; transform:scale(1.04,1.1);}
 .pi-led__glass{
   position:absolute; inset:0; pointer-events:none; z-index:3; border-radius:inherit;
   background:linear-gradient(172deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.015) 38%, transparent 39%),
@@ -63,3 +71,4 @@
   [data-pi="led"][data-size="big"]{ aspect-ratio:16/9; border-radius:8px; --pi-led-p:3px; }
   [data-pi="led"]:not(.pi-led--live)::after{ font-size:15px; }
 }
+@media (prefers-reduced-motion:reduce){ .pi-led__halo{opacity:.25;} }

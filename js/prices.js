@@ -62,47 +62,83 @@
     html += "</ol>";
     el.innerHTML = html;
 
-    // lock numeral widths so counting does not jiggle the layout
     var bigs = el.querySelectorAll(".pi-prices__big[data-count]");
-    function lock() {
-      Array.prototype.forEach.call(bigs, function (b) {
-        var t = b.textContent; b.style.minWidth = ""; b.textContent = b.getAttribute("data-count");
-        b.style.minWidth = (b.getBoundingClientRect().width / parseFloat(getComputedStyle(b).fontSize)) + "em";
-        b.textContent = t;
-      });
-    }
-    lock();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(lock);
-
     if (SHOT || RM || !("IntersectionObserver" in window)) return;
 
     el.classList.add("pi-prices--armed");
-    var lis = el.querySelectorAll(".pi-prices__item");
-    Array.prototype.forEach.call(bigs, function (b) { b.textContent = "0"; });
+    var lis = Array.prototype.slice.call(el.querySelectorAll(".pi-prices__item"));
+
+    // ---- digit rollers: each digit is a vertical strip that rolls into place ----
+    Array.prototype.forEach.call(bigs, function (b) {
+      var s = b.getAttribute("data-count"), n = s.length, h = "";
+      for (var i = 0; i < n; i++) {
+        var cyc = n - i; // rightmost digit rolls the most
+        var strip = "";
+        for (var r = 0; r <= cyc; r++) for (var dgt = 0; dgt < 10; dgt++) strip += "<i>" + dgt + "</i>";
+        h += '<span class="pi-prices__roll" data-to="' + (cyc * 10 + +s[i]) + '" style="--rd:' + (i * 90) + 'ms"><span class="pi-prices__ghostd">' + s[i] + '</span><span class="pi-prices__strip">' + strip + "</span></span>";
+      }
+      b.innerHTML = h;
+    });
+
+    // ---- spring pendulums: angle (deg) around the pin ----
+    var tags = lis.map(function (li, i) {
+      return { li: li, sw: li.querySelector(".pi-prices__swing"), a: li.offsetWidth > 300 && window.innerWidth <= 600 ? -7 : -13, w: 0, y: -18, vy: 0, on: false, delay: (i % 3) * 110, t0: 0 };
+    });
+    var K = 70, C = 4.2, KY = 140, CY = 22;
+    var scrollV = 0, lastY = window.scrollY, lastT = 0, raf = 0, visible = false;
+
+    function extVel() {
+      var fx = window.PI_FX;
+      if (fx && typeof fx.vel === "number" && isFinite(fx.vel)) return fx.vel;
+      return scrollV;
+    }
+    function frame(now) {
+      raf = 0;
+      var dt = lastT ? Math.min(0.033, (now - lastT) / 1000) : 0.016; lastT = now;
+      var y = window.scrollY, v = (y - lastY) / dt; lastY = y;
+      scrollV += (v - scrollV) * 0.15;
+      var target = clamp(-extVel() / 1000 * 3.2, -6, 6), busy = false;
+      tags.forEach(function (t) {
+        if (!t.on || now < t.t0) { if (t.on) busy = true; return; }
+        var acc = -K * (t.a - target) - C * t.w;
+        t.w += acc * dt; t.a += t.w * dt;
+        var accy = -KY * t.y - CY * t.vy; t.vy += accy * dt; t.y += t.vy * dt;
+        t.sw.style.transform = "translate3d(0," + t.y.toFixed(2) + "px,0) rotate(" + t.a.toFixed(3) + "deg)";
+        if (Math.abs(t.a - target) > 0.02 || Math.abs(t.w) > 0.05 || Math.abs(t.y) > 0.05) busy = true;
+      });
+      if (busy || (visible && Math.abs(scrollV) > 5)) raf = requestAnimationFrame(frame); else lastT = 0;
+    }
+    function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+    window.addEventListener("scroll", function () { if (visible) kick(); }, { passive: true });
+
+    tags.forEach(function (t) {
+      t.li.addEventListener("pointermove", function (e) {
+        if (!t.on || e.pointerType === "touch") return;
+        t.w += clamp((e.movementX || 0) * 5, -60, 60); kick();
+      });
+    });
+
+    new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) kick(); }, { threshold: 0 }).observe(el);
+
     var io = new IntersectionObserver(function (en) {
       en.forEach(function (e) {
         if (!e.isIntersecting) return;
         io.unobserve(e.target);
-        var li = e.target; li.classList.add("is-in");
-        var b = li.querySelector(".pi-prices__big[data-count]");
-        if (b) countUp(b, +b.getAttribute("data-count"), parseInt(getComputedStyle(li).getPropertyValue("--d"), 10) || 0);
+        var li = e.target, t = tags[lis.indexOf(li)];
+        li.classList.add("is-in");
+        t.on = true; t.t0 = performance.now() + t.delay; kick();
+        setTimeout(function () {
+          Array.prototype.forEach.call(li.querySelectorAll(".pi-prices__roll"), function (r) {
+            r.classList.add("is-rolling");
+            r.querySelector(".pi-prices__strip").style.transform = "translate3d(0," + (-r.getAttribute("data-to") * 0.8) + "em,0)";
+          });
+        }, t.delay + 120);
       });
     }, { threshold: 0.3, rootMargin: "0px 0px -8% 0px" });
-    Array.prototype.forEach.call(lis, function (li) { io.observe(li); });
+    lis.forEach(function (li) { io.observe(li); });
   }
 
-  function countUp(b, to, delay) {
-    var dur = 1300, t0 = 0;
-    function step(t) {
-      if (!t0) t0 = t;
-      var k = Math.min(1, (t - t0) / dur);
-      var e = 1 - Math.pow(1 - k, 3);
-      b.textContent = String(Math.round(to * e));
-      if (k < 1) requestAnimationFrame(step);
-    }
-    setTimeout(function () { requestAnimationFrame(step); }, delay + 150);
-  }
-
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function boot() { Array.prototype.forEach.call(document.querySelectorAll('[data-pi="prices"]'), init); }
   window.PiPrices = { init: init };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

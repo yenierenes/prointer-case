@@ -62,17 +62,22 @@
         "</svg></div></div>" +
         '<div class="pi-journey__phone" aria-hidden="true"><div class="pi-journey__screen">' +
           '<span class="pi-journey__notch"></span>' +
+          '<div class="pi-journey__feed">' +
+          '<div class="pi-journey__prev"><span class="pi-journey__prev-img"></span><div class="pi-journey__icons"><i></i><i></i><i></i></div><span class="pi-journey__sk" style="width:70%"></span><span class="pi-journey__sk" style="width:40%;margin-top:7px;opacity:.6"></span></div>' +
           '<div class="pi-journey__head"><span class="pi-journey__avatar"></span><span style="flex:1"><span class="pi-journey__sk" style="width:62%"></span><span class="pi-journey__sk" style="width:36%;margin-top:7px;opacity:.6"></span></span></div>' +
           '<div class="pi-journey__slot"><img alt="" src="' + src("post") + '"></div>' +
           '<div class="pi-journey__foot"><div class="pi-journey__icons"><i></i><i></i><i></i></div><span class="pi-journey__sk" style="width:74%"></span><span class="pi-journey__sk" style="width:46%;margin-top:7px;opacity:.6"></span></div>' +
+          "</div>" +
         "</div></div>" +
+        '<div class="pi-journey__cshadow" aria-hidden="true"></div>' +
         '<figure class="pi-journey__stop pi-journey__stop--cat"><span class="pi-journey__ring"></span><img alt="' + esc(IMG.cat[1]) + '" src="' + src("cat") + '" width="1280" height="1600"><figcaption>Catalog</figcaption></figure>' +
         '<figure class="pi-journey__stop pi-journey__stop--led"><span class="pi-journey__ring"></span>' + ledHTML() + "<figcaption>LED strip<small>recreated in code</small></figcaption></figure>" +
         '<div class="pi-journey__shelf-edge" aria-hidden="true"></div>' +
         '<div class="pi-journey__shelf" aria-hidden="true">Shelf</div>' +
         '<div class="pi-journey__pulse" aria-hidden="true"></div>' +
-        '<div class="pi-journey__card"><img alt="' + esc(IMG.post[1]) + '" src="' + src("post") + '"><img alt="' + esc(IMG.shelf[1]) + '" src="' + src("shelf") + '"></div>' +
-        '<div class="pi-journey__steps"><span class="pi-journey__track" aria-hidden="true"><span class="pi-journey__fill"></span></span><ol>' +
+        [3, 2, 1].map(function (k) { return '<div class="pi-journey__ghost" aria-hidden="true" data-k="' + k + '"><img alt="" src="' + src("post") + '"></div>'; }).join("") +
+        '<div class="pi-journey__card"><img alt="' + esc(IMG.post[1]) + '" src="' + src("post") + '"><img alt="' + esc(IMG.shelf[1]) + '" src="' + src("shelf") + '"><span class="pi-journey__gloss" aria-hidden="true"></span></div>' +
+        '<div class="pi-journey__steps"><span class="pi-journey__track" aria-hidden="true"><span class="pi-journey__fill"></span><span class="pi-journey__marker"></span></span><ol>' +
           STEPS.map(function (s, i) { return "<li><span>0" + (i + 1) + "</span>" + s + "</li>"; }).join("") + "</ol></div>" +
       "</div>";
     var keepRow = el.querySelector(".pi-journey__row-wrap");
@@ -90,7 +95,9 @@
     var rings = pin.querySelectorAll(".pi-journey__ring");
     var edge = $(".pi-journey__shelf-edge"), shelf = $(".pi-journey__shelf"), pulse = $(".pi-journey__pulse");
     var card = $(".pi-journey__card"), cardImgs = card.querySelectorAll("img");
-    var steps = $(".pi-journey__steps"), fill = $(".pi-journey__fill"), stepLis = steps.querySelectorAll("li");
+    var steps = $(".pi-journey__steps"), fill = $(".pi-journey__fill"), marker = $(".pi-journey__marker"), stepLis = steps.querySelectorAll("li");
+    var feed = $(".pi-journey__feed"), prev = $(".pi-journey__prev"), cshadow = $(".pi-journey__cshadow"), gloss = $(".pi-journey__gloss");
+    var ghosts = Array.prototype.slice.call(pin.querySelectorAll(".pi-journey__ghost"));
 
     function box(n, x, y, w, h) { var s = n.style; s.left = x + "px"; s.top = y + "px"; s.width = w + "px"; if (h != null) s.height = h + "px"; }
 
@@ -161,8 +168,12 @@
       gEdge.setAttribute("transform", "translate(0," + (-bw / 2).toFixed(1) + ")");
       gHair.setAttribute("transform", "translate(0," + (-bw / 2 - Math.max(9, H * 0.017)).toFixed(1) + ")");
 
-      G = { W: W, H: H, segs: segs, wt: wt, ht: ht, s0: sw / wt, sT: Math.max(0.24 * H / ht, 0.52), zl: zl, lw: lw };
-      render(lastP);
+      // feed scroll inside the phone (first ~9% of progress), the previous post sits above
+      var K = sh * 0.24;
+      prev.style.top = (-K + 4) + "px"; prev.style.height = (K - 8) + "px";
+      [cshadow].concat(ghosts).forEach(function (n) { n.style.width = wt + "px"; n.style.height = (n === cshadow ? ht * 0.24 : ht) + "px"; });
+      G = { W: W, H: H, segs: segs, wt: wt, ht: ht, s0: sw / wt, sT: Math.max(0.24 * H / ht, 0.52), zl: zl, lw: lw, K: K, colW: (W - gut - stl) / 4 };
+      render(lastP, 0);
     }
 
     function bez(s, u) {
@@ -174,63 +185,125 @@
     // the card rides segments 1..3 (phone → catalog → LED → shelf)
     function along(t) { var k = Math.min(2, Math.floor(t * 3)); return bez(G.segs[k + 1], t * 3 - k); }
 
-    var lastP = FORCE != null ? FORCE : 0;
-    function render(p) {
-      lastP = p;
-      if (!G) return;
-      var lift = smooth(sub(p, 0.03, 0.1));
-      var tl = sub(p, 0.1, 0.86), t = lerp(tl, smooth(tl), 0.5);
-      var land = smooth(sub(p, 0.86, 0.93)), swap = smooth(sub(p, 0.89, 0.96)), pl = sub(p, 0.93, 1);
-      var pt = along(t);
+    // depth: each layer drifts at its own rate
+    function par(p) { var W = G.W; return { band: -(p - 0.5) * W * 0.012, stops: -(p - 0.5) * W * 0.022, phone: -p * W * 0.03 }; }
 
+    // the card's pose at progress p
+    function pose(p) {
+      var lift = smooth(sub(p, 0.09, 0.15));
+      var tl = sub(p, 0.15, 0.86), t = lerp(tl, smooth(tl), 0.5);
+      var land = smooth(sub(p, 0.86, 0.92));
+      var u = sub(p, 0.86, 1), o = u > 0 ? Math.exp(-4.2 * u) * Math.sin(u * Math.PI * 2.6) : 0; // overshoot → settle
+      var pt = along(t), P = par(p);
       var s;
       if (t <= 1 / 3) s = lerp(G.s0 * (1 + 0.05 * lift), G.sT, smooth(t * 3));
       else if (t <= 2 / 3) s = G.sT;
       else s = lerp(G.sT, 1, smooth(t * 3 - 2));
-      s *= 1 + 0.035 * Math.sin(Math.PI * pl);
+      s *= 1 + 0.045 * o;
       var ride = smooth(Math.min(1, t * 5)) * smooth(Math.min(1, (1 - t) * 5));
-      var y = pt.y - lift * (1 - Math.min(1, t * 4)) * 16 - ride * G.ht * s * 0.46;
-      var rot = ride * (pt.a * 180 / Math.PI) * 0.16;
-      card.style.transform = "translate3d(" + (pt.x - G.wt / 2).toFixed(1) + "px," + (y - G.ht / 2).toFixed(1) + "px,0) rotate(" + rot.toFixed(2) + "deg) scale(" + s.toFixed(4) + ")";
-      cardImgs[1].style.opacity = swap.toFixed(3);
-      cardImgs[0].style.opacity = (1 - swap * 0.999).toFixed(3);
-      slotImg.style.opacity = (1 - 0.75 * lift).toFixed(3);
-      shelf.style.opacity = (1 - land).toFixed(3);
-      pulse.style.opacity = (pl > 0 ? (1 - pl) * 0.9 : 0).toFixed(3);
-      pulse.style.transform = "scale(" + (1 + 0.1 * pl).toFixed(4) + ")";
-
-      // band draws ahead of the card, reaching the right edge on landing
-      var head_ = pt.x + G.wt * s * 0.5 + G.W * 0.06;
-      var rev = lerp(Math.max(G.zl + G.W * 0.03, t > 0 ? head_ : 0), G.W, land);
-      rev = clamp(rev, 0, G.W);
-      band.style.transform = "translate3d(" + (rev - G.W).toFixed(1) + "px,0,0)";
-      bandIn.style.transform = "translate3d(" + (G.W - rev).toFixed(1) + "px,0,0)";
-
-      // stops: dim → lit as the card reaches them; a short lift on contact
-      var litC = smooth(sub(t, 0.24, 0.33)), litL = smooth(sub(t, 0.57, 0.66));
-      var hitC = smooth(clamp(1 - Math.abs(t - 1 / 3) / 0.1, 0, 1)), hitL = smooth(clamp(1 - Math.abs(t - 2 / 3) / 0.1, 0, 1));
-      cat.style.opacity = (0.3 + 0.7 * litC).toFixed(3);
-      led.style.opacity = (0.3 + 0.7 * litL).toFixed(3);
-      cat.style.transform = "translate3d(0," + (hitC * 10).toFixed(1) + "px,0) scale(" + (1 + hitC * 0.05).toFixed(3) + ")";
-      led.style.transform = "translate3d(0," + (hitL * 10).toFixed(1) + "px,0) scale(" + (1 + hitL * 0.05).toFixed(3) + ")";
-      rings[0].style.opacity = hitC.toFixed(3); rings[1].style.opacity = hitL.toFixed(3);
-      ledTxt.style.transform = "translate3d(" + (-(p * G.lw * 2) - 6).toFixed(1) + "px,-50%,0)";
-
-      var idx = land > 0.5 ? 3 : t >= 0.58 ? 2 : t >= 0.25 ? 1 : 0;
-      for (var i = 0; i < stepLis.length; i++) stepLis[i].classList.toggle("is-on", i === idx);
-      fill.style.transform = "scaleX(" + clamp(0.06 * lift + 0.84 * t + 0.1 * land, 0, 1).toFixed(4) + ")";
+      var off = t < 0.5 ? lerp(P.phone, P.band, smooth(Math.min(1, t * 4))) : lerp(P.band, 0, smooth((t - 0.5) * 2));
+      var ad = pt.a * 180 / Math.PI;
+      return {
+        t: t, lift: lift, land: land, o: o, s: s, ride: ride, P: P,
+        x: pt.x + off, by: pt.y, y: pt.y - lift * (1 - Math.min(1, t * 4)) * 18 - ride * G.ht * s * 0.46 + o * G.ht * 0.03,
+        rz: ride * ad * 0.2, ry: ride * (-12 + 7 * Math.sin(t * Math.PI * 3)), rx: ride * clamp(ad * 0.35, -10, 10) + lift * (1 - ride) * 6
+      };
+    }
+    function tf(q) {
+      return "translate3d(" + (q.x - G.wt / 2).toFixed(1) + "px," + (q.y - G.ht / 2).toFixed(1) + "px,0) perspective(1100px) rotateX(" + q.rx.toFixed(2) + "deg) rotateY(" + q.ry.toFixed(2) + "deg) rotateZ(" + q.rz.toFixed(2) + "deg) scale(" + q.s.toFixed(4) + ")";
     }
 
-    var ticking = false, active = false;
+    var lastP = FORCE != null ? FORCE : 0;
+    function render(p, speed) {
+      lastP = p;
+      if (!G) return;
+      var q = pose(p), t = q.t, P = q.P;
+      var shown = p >= 0.085;
+      card.style.transform = tf(q);
+      card.style.opacity = shown ? "1" : "0";
+      var swap = smooth(sub(p, 0.89, 0.96)), pl = sub(p, 0.9, 1);
+      cardImgs[1].style.opacity = swap.toFixed(3);
+      cardImgs[0].style.opacity = (1 - swap * 0.999).toFixed(3);
+      gloss.style.opacity = (q.ride * 0.9).toFixed(3);
+      gloss.style.transform = "translate3d(" + ((t * 2 - 1) * 70).toFixed(1) + "%,0,0)";
+
+      // soft shadow on the band under the riding card
+      cshadow.style.opacity = (0.75 * q.ride).toFixed(3);
+      cshadow.style.transform = "translate3d(" + (q.x - G.wt / 2).toFixed(1) + "px," + (q.by + G.ht * 0.04 - G.ht * 0.12).toFixed(1) + "px,0) scale(" + (q.s * (0.85 + 0.15 * (1 - q.ride))).toFixed(3) + "," + q.s.toFixed(3) + ")";
+
+      // motion trail when moving fast
+      var fx = window.PI_FX, v = fx && typeof fx.vel === "number" && isFinite(fx.vel) ? Math.abs(fx.vel) / 2500 : 0;
+      var amt = clamp((Math.abs(speed || 0) - 0.0012) * 110 * (1 + Math.min(1, v)), 0, 1) * q.ride;
+      var dir = (speed || 0) < 0 ? -1 : 1;
+      ghosts.forEach(function (g) {
+        var k = +g.getAttribute("data-k");
+        if (amt < 0.02) { g.style.opacity = "0"; return; }
+        var gq = pose(clamp(p - dir * k * 0.011 * (0.4 + amt), 0, 1));
+        g.style.transform = tf(gq);
+        g.style.opacity = (amt * [0, 0.34, 0.2, 0.1][k]).toFixed(3);
+      });
+
+      // phone: the feed scrolls up to the deal post, then the post lifts out
+      var fe = smooth(sub(p, 0, 0.085));
+      feed.style.transform = "translate3d(0," + ((1 - fe) * G.K).toFixed(1) + "px,0)";
+      slotImg.style.opacity = (1 - 0.75 * q.lift).toFixed(3);
+      phone.style.transform = "translate3d(" + P.phone.toFixed(1) + "px,0,0)";
+
+      // destination: slot, shelf-edge nudge, landing pulse
+      shelf.style.opacity = (1 - q.land).toFixed(3);
+      edge.style.transform = "translate3d(0," + (Math.max(0, q.o) * 7).toFixed(2) + "px,0)";
+      pulse.style.opacity = (pl > 0 ? Math.sin(Math.min(1, pl * 3) * Math.PI / 2) * (1 - pl) : 0).toFixed(3);
+      pulse.style.transform = "scale(" + (1 + 0.14 * pl).toFixed(4) + ")";
+
+      // band draws ahead of the card; drifts on its own depth layer
+      var head_ = q.x + G.wt * q.s * 0.5 + G.W * 0.06;
+      var rev = clamp(lerp(Math.max(G.zl + G.W * 0.03, t > 0 ? head_ : 0), G.W, q.land), 0, G.W);
+      band.style.transform = "translate3d(" + (rev - G.W).toFixed(1) + "px,0,0)";
+      bandIn.style.transform = "translate3d(" + (G.W - rev).toFixed(1) + "px,0,0)";
+      svg.style.transform = "translate3d(" + P.band.toFixed(1) + "px,0,0)";
+
+      // stops: dim → lit, ring burst + scale pop as the card passes
+      [[cat, rings[0], 1 / 3], [led, rings[1], 2 / 3]].forEach(function (z) {
+        var ts = z[2], lit = smooth(sub(t, ts - 0.09, ts));
+        var pop = Math.sin(Math.PI * sub(t, ts - 0.05, ts + 0.07)) * 0.07;
+        var burst = sub(t, ts - 0.01, ts + 0.09);
+        z[0].style.opacity = (0.3 + 0.7 * lit).toFixed(3);
+        z[0].style.transform = "translate3d(" + P.stops.toFixed(1) + "px," + (pop * 120).toFixed(1) + "px,0) scale(" + (1 + pop).toFixed(4) + ")";
+        z[1].style.opacity = (burst > 0 && burst < 1 ? 1 - burst : 0).toFixed(3);
+        z[1].style.transform = "scale(" + (1 + burst * 0.28).toFixed(4) + ")";
+      });
+      ledTxt.style.transform = "translate3d(" + (-(p * G.lw * 2) - 6).toFixed(1) + "px,-50%,0)";
+
+      // labels: a marker slides along with the journey
+      var f = t < 2 / 3 ? t * 3 : 2 + (t - 2 / 3) * 1.5 + q.land * 0.5;
+      f = clamp(f, 0, 3);
+      marker.style.transform = "translate3d(" + (f * G.colW).toFixed(1) + "px,0,0)";
+      var idx = Math.min(3, Math.floor(f + 0.2));
+      for (var i = 0; i < stepLis.length; i++) stepLis[i].classList.toggle("is-on", i === idx);
+      fill.style.transform = "scaleX(" + clamp((f + 0.5) / 4, 0, 1).toFixed(4) + ")";
+    }
+
+    // scroll → target progress; the shown progress follows with a light lerp so it never steps
+    var active = false, raf = 0, cur = lastP, target = lastP;
     function progress() {
       var r = el.getBoundingClientRect(), total = r.height - pin.clientHeight;
       return total > 0 ? clamp(-r.top / total, 0, 1) : 0;
     }
-    function tick() { ticking = false; render(FORCE != null ? FORCE : progress()); }
-    function onScroll() { if (active && !ticking) { ticking = true; requestAnimationFrame(tick); } }
+    function loop() {
+      raf = 0;
+      target = progress();
+      var prevP = cur;
+      cur += (target - cur) * 0.14;
+      if (Math.abs(target - cur) < 0.0004) cur = target;
+      render(cur, cur - prevP);
+      if (cur !== target) raf = requestAnimationFrame(loop);
+    }
+    function onScroll() { if (active && !raf) raf = requestAnimationFrame(loop); }
     function mode() {
       active = mqPin.matches && !SHOT && FORCE == null;
-      if (mqPin.matches) { layout(); tick(); }
+      if (!mqPin.matches) return;
+      layout();
+      if (active) { cur = target = progress(); render(cur, 0); } else render(FORCE != null ? FORCE : 0, 0);
     }
     window.addEventListener("scroll", onScroll, { passive: true });
     var rt = 0;
