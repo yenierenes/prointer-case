@@ -14,6 +14,18 @@
 
   var doc = document, root = doc.documentElement;
   var anim = root.classList.contains('anim');
+
+  /* ---------- keep --bar-h equal to the fixed top bar's real height (sticky offsets, screen-fit blocks, anchors) ---------- */
+  var barEl = doc.getElementById('topbar');
+  function setBarH() {
+    if (!barEl) return;
+    var h = Math.round(barEl.getBoundingClientRect().height);
+    if (h > 0 && root.__barH !== h) { root.__barH = h; root.style.setProperty('--bar-h', h + 'px'); }
+  }
+  setBarH();
+  if (barEl && 'ResizeObserver' in window) new ResizeObserver(setBarH).observe(barEl);
+  window.addEventListener('load', setBarH);
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(setBarH);
   var shot = root.classList.contains('is-shot');
 
   if (shot) Array.prototype.forEach.call(doc.querySelectorAll('img[loading="lazy"]'), function (im) { im.loading = 'eager'; });

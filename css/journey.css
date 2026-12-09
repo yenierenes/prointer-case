@@ -10,14 +10,14 @@
 .pi-journey__pin{display:none}
 @media (prefers-reduced-motion:no-preference){
   .pi-journey--js{height:250vh}
-  .pi-journey--js .pi-journey__pin{display:block;position:sticky;top:0;height:100vh;min-height:620px;overflow:hidden}
+  .pi-journey--js .pi-journey__pin{display:block;position:sticky;top:var(--bar-h,0px);height:calc(100vh - var(--bar-h,0px));height:var(--view-h,100svh);min-height:560px;overflow:hidden}
   .pi-journey--js .pi-journey__row-wrap{display:none}
   .pi-journey--js.pi-journey--shot{height:auto}
   .pi-journey--js.pi-journey--shot .pi-journey__pin{position:relative;height:900px}
 }
 @media (max-width:860px) and (prefers-reduced-motion:no-preference){
   .pi-journey--js{height:180vh;height:180svh}
-  .pi-journey--js .pi-journey__pin{height:100vh;height:100svh;min-height:600px}
+  .pi-journey--js .pi-journey__pin{top:var(--bar-h,0px);height:calc(100vh - var(--bar-h,0px));height:var(--view-h,100svh);min-height:540px}
   .pi-journey--js.pi-journey--shot .pi-journey__pin{height:844px}
 }
 

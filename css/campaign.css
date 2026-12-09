@@ -19,7 +19,7 @@
 .pi-campaign__body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4.5vw,72px);align-items:center;margin-top:clamp(28px,4vw,56px)}
 
 /* stage: one large badge, swapping */
-.pi-campaign__stage{position:relative;width:100%;max-width:480px;justify-self:start;perspective:1400px}
+.pi-campaign__stage{position:relative;width:100%;max-width:var(--c-stage,480px);justify-self:start;perspective:1400px}
 .pi-campaign__stage::before{content:"";display:block;padding-top:100%}
 .pi-campaign__coin{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
 .pi-campaign__face{position:absolute;inset:0;margin:0;border-radius:6.2%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
@@ -60,7 +60,7 @@
 
 @media (max-width:860px){
   .pi-campaign__body{grid-template-columns:1fr;gap:56px}
-  .pi-campaign__stage{max-width:400px}
+  .pi-campaign__stage{max-width:min(var(--c-stage,400px),400px)}
   .pi-campaign__tabs{grid-template-columns:1fr 1fr;row-gap:6px}
   .pi-campaign__tabs{column-gap:16px}
   .pi-campaign__tab{padding:14px 0 10px}
@@ -71,3 +71,20 @@
 @media (prefers-reduced-motion:reduce){
   .pi-campaign__tab{transition:none}
 }
+
+/* fitted to a fixed card height (fit() in campaign.js, desktop only): the badge fills the height on the left,
+   heading, shared parts and tabs stack on the right */
+.pi-campaign.is-tight{display:grid;grid-template-columns:var(--c-stage,360px) minmax(0,1fr);grid-template-rows:auto auto 1fr;
+  column-gap:clamp(28px,4vw,64px);row-gap:clamp(12px,2.2vh,24px);padding:clamp(24px,3.4vh,40px) clamp(24px,3.4vw,48px)}
+.pi-campaign.is-tight .pi-campaign__body{display:contents}
+.pi-campaign.is-tight .pi-campaign__head{grid-column:2;grid-row:1}
+.pi-campaign.is-tight .pi-campaign__eyebrow{margin-bottom:8px}
+.pi-campaign.is-tight .pi-campaign__title{font-size:clamp(28px,min(3.4vw,6vh),56px)}
+.pi-campaign.is-tight .pi-campaign__stage{grid-column:1;grid-row:1 / span 3;align-self:center;width:var(--c-stage,360px);max-width:none}
+.pi-campaign.is-tight .pi-campaign__count{display:none}
+.pi-campaign.is-tight .pi-campaign__shared{grid-column:2;grid-row:2;max-width:var(--c-shared,none)}
+.pi-campaign.is-tight .pi-campaign__shared-h{margin-bottom:10px}
+.pi-campaign.is-tight .pi-campaign__parts{row-gap:12px}
+.pi-campaign.is-tight .pi-campaign__tabs{grid-column:2;grid-row:3;align-self:end;margin-top:0;grid-template-columns:1fr 1fr;row-gap:2px}
+.pi-campaign.is-tight .pi-campaign__tab{padding:10px 0 6px}
+.pi-campaign.is-tight .pi-campaign__tab-date{margin-top:2px}

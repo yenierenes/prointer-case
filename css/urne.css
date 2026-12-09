@@ -1,0 +1,87 @@
+/* Pro-Inter case · device "urne" — the contest entry box folds itself from its print file (js/urne.js).
+   Mount: <div data-pi="urne"><img src="img/pi_urne_assembled.webp" alt="…" width="1200" height="1500"></div>
+   The mount is its own scroll wrapper (~220vh desktop, ~160vh phone) with a sticky stage inside.
+   Everything is scoped under [data-pi="urne"] / .pi-urne… ; the device fills its mount's width. */
+
+[data-pi="urne"]{
+  --urne-run:220vh; --urne-stage:var(--view-h); --urne-top:var(--bar-h);
+  --urne-head:34px; --urne-foot:40px;
+  position:relative; display:block; width:100%; min-width:0;
+}
+@media (max-width:860px){
+  [data-pi="urne"]{
+    --urne-run:160vh;
+    --urne-stage:min(calc(var(--view-h) * .82), 150vw);
+    --urne-top:calc(var(--bar-h) + (var(--view-h) - var(--urne-stage)) / 2);
+    --urne-head:30px; --urne-foot:44px;
+  }
+}
+
+/* before / without JS: the still (a frame of the device's own render) */
+[data-pi="urne"] > img{display:block;width:100%;height:auto}
+/* JS on (class set in <head>): reserve the scroll run now, so nothing jumps when the device starts */
+html.js [data-pi="urne"]{height:var(--urne-run)}
+html.js [data-pi="urne"] > img{position:sticky;top:var(--urne-top);height:var(--urne-stage);object-fit:contain}
+@media (prefers-reduced-motion:reduce){
+  html.js [data-pi="urne"]{height:auto}
+  html.js [data-pi="urne"] > img{position:static;height:auto}
+}
+html.js.is-shot [data-pi="urne"]{height:auto}
+html.js.is-shot [data-pi="urne"] > img{position:static;height:auto}
+
+/* ---------- the device ---------- */
+.pi-urne__stage{position:sticky;top:var(--urne-top);height:var(--urne-stage);width:100%;overflow:hidden}
+.pi-urne__gl,
+[data-pi="urne"] .pi-urne__still{position:absolute;left:0;right:0;top:var(--urne-head);bottom:var(--urne-foot)}
+[data-pi="urne"] .pi-urne__still{width:100%;height:calc(100% - var(--urne-head) - var(--urne-foot));object-fit:contain;transition:opacity .6s var(--e-out)}
+.pi-urne__gl{opacity:0;transition:opacity .6s var(--e-out);touch-action:pan-y}
+.pi-urne__gl canvas{display:block;width:100%;height:100%;outline:none}
+.pi-urne--ready .pi-urne__gl{opacity:1}
+.pi-urne--ready .pi-urne__still{opacity:0}
+
+/* progress labels: print file → folding → assembled */
+.pi-urne__steps{position:absolute;top:0;left:0;margin:0;padding:0;list-style:none;display:flex;align-items:center;gap:12px;
+  font:700 13px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.pi-urne__steps li{display:flex;align-items:center;gap:12px;transition:color .35s var(--e-out)}
+.pi-urne__steps li + li::before{content:"";display:block;width:20px;height:1px;background:var(--line)}
+.pi-urne__steps li.is-on{color:var(--white)}
+
+.pi-urne__cap{position:absolute;left:0;right:0;bottom:0;margin:0;min-height:var(--urne-foot);box-sizing:border-box;padding-top:12px;
+  font:400 13px/1.45 var(--f-body);letter-spacing:.01em;color:var(--mute);text-wrap:pretty}
+
+.pi-urne__dim{white-space:nowrap}
+
+.pi-urne__hint{position:absolute;right:0;bottom:calc(var(--urne-foot) + 6px);margin:0;font:700 13px/1 var(--f-body);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--body);opacity:0;pointer-events:none;transition:opacity .5s var(--e-out)}
+.pi-urne--can-drag.pi-urne--ready.pi-urne--done .pi-urne__hint{opacity:1}
+.pi-urne--can-drag.pi-urne--ready.pi-urne--done.pi-urne--dragged .pi-urne__hint{opacity:0}
+.pi-urne--can-drag.pi-urne--ready.pi-urne--done .pi-urne__gl{cursor:grab}
+.pi-urne--grabbing .pi-urne__gl{cursor:grabbing}
+
+/* static: ?shot=1, reduced motion, export — the assembled box at a three-quarter view, no scroll run */
+html.js [data-pi="urne"].pi-urne--static,
+html.js [data-pi="urne"].pi-urne--forced,
+html.js [data-pi="urne"].pi-urne--fallback{height:auto}
+.pi-urne--static .pi-urne__stage{position:relative;top:auto;height:auto;aspect-ratio:4 / 5;max-height:var(--view-h)}
+.pi-urne--forced .pi-urne__stage{position:relative;top:auto}
+
+/* no WebGL / textures refused: the still, with its caption */
+.pi-urne--fallback .pi-urne__stage{position:relative;top:auto;height:auto;aspect-ratio:auto;max-height:none;padding:0 0 var(--urne-foot)}
+.pi-urne--fallback .pi-urne__gl,
+.pi-urne--fallback .pi-urne__steps,
+.pi-urne--fallback .pi-urne__hint{display:none}
+[data-pi="urne"].pi-urne--fallback .pi-urne__still{position:static;height:auto;opacity:1}
+
+/* export framing (?still=1): the canvas fills the stage, no labels */
+.pi-urne--export .pi-urne__stage{aspect-ratio:auto;height:100vh;max-height:none}
+.pi-urne--export .pi-urne__gl,
+[data-pi="urne"].pi-urne--export .pi-urne__still{top:0;bottom:0;height:100%}
+.pi-urne--export .pi-urne__steps,
+.pi-urne--export .pi-urne__cap,
+.pi-urne--export .pi-urne__hint{display:none}
+
+@media (max-width:860px){
+  .pi-urne__steps{gap:8px;font-size:12px}
+  .pi-urne__steps li{gap:8px}
+  .pi-urne__steps li + li::before{width:12px}
+}

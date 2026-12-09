@@ -97,7 +97,7 @@
     var steps = $(".pi-journey__steps"), fill = $(".pi-journey__fill"), marker = $(".pi-journey__marker"), stepLis = steps.querySelectorAll("li");
     var feed = $(".pi-journey__feed"), prev = $(".pi-journey__prev"), cshadow = $(".pi-journey__cshadow"), gloss = $(".pi-journey__gloss");
 
-    function box(n, x, y, w, h) { var s = n.style; s.left = x + "px"; s.top = y + "px"; s.width = w + "px"; if (h != null) s.height = h + "px"; }
+    function box(n, x, y, w, h) { var s = n.style; s.left = x + "px"; s.top = y + "px"; s.width = w + "px"; s.height = h != null ? h + "px" : ""; }
 
     var G = null;
     var G = null;
@@ -308,7 +308,8 @@
     var active = false, raf = 0, cur = lastP, target = lastP;
     function progress() {
       var r = el.getBoundingClientRect(), total = r.height - pin.clientHeight;
-      return total > 0 ? clamp(-r.top / total, 0, 1) : 0;
+      var off = parseFloat(getComputedStyle(pin).top) || 0;
+      return total > 0 ? clamp((off - r.top) / total, 0, 1) : 0;
     }
     function loop() {
       raf = 0;

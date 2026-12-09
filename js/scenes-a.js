@@ -2,37 +2,27 @@
    1. Brand: each rule phrase in the sentence lights when its piece arrives (IntersectionObserver).
    2. Social: the five content lines light in turn as the list passes the reading line; the matching post is lit
       (one scroll handler, via the page's single rAF loop PI.onFrame).
-   Off under ?shot=1, reduced motion and without JS: CSS then shows everything lit. */
+   3. Campaign: sizes the text column to the card for the sticky hand-over.
+   Motion off under ?shot=1, reduced motion and without JS: CSS then shows everything lit. */
 (function () {
   'use strict';
   var doc = document, root = doc.documentElement;
   function $$(s, c) { return Array.prototype.slice.call((c || doc).querySelectorAll(s)); }
 
-  /* ads: set the paragraph's top padding so its first line sits level with the chart's first row name */
-  function alignAds() {
-    var text = doc.querySelector('.sa-a1-text'), chart = doc.querySelector('.sa-a1-chart');
-    if (!text || !chart) return;
-    var name = chart.querySelector('.pi-ads__row .pi-ads__name');
-    if (!name || window.innerWidth <= 1100) { text.style.removeProperty('--sa-row1'); return; }
-    var p = text.querySelector('p'), lh = p ? parseFloat(getComputedStyle(p).lineHeight) : 0;
-    var nh = parseFloat(getComputedStyle(name).lineHeight) || name.offsetHeight;
-    // match the two lines' centres
-    // layout offsets (not rects) so entrance transforms on the chart do not skew the measurement
-    var y = 0, n = name;
-    while (n && n !== chart && chart.contains(n)) { y += n.offsetTop; n = n.offsetParent; }
-    if (n !== chart) { var cy = 0, c = chart; while (c) { cy += c.offsetTop; c = c.offsetParent; } var ny = 0; n = name; while (n) { ny += n.offsetTop; n = n.offsetParent; } y = ny - cy; }
-    var off = y + (nh - lh) / 2;
-    text.style.setProperty('--sa-row1', Math.max(0, Math.round(off)) + 'px');
-  }
-  function bootAds() {
-    alignAds();
-    window.addEventListener('resize', function () { clearTimeout(bootAds.t); bootAds.t = setTimeout(alignAds, 180); });
-    window.addEventListener('load', alignAds);
-    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(alignAds);
+  /* campaign beat 1: the text column is exactly as tall as the card, so the card's sticky run ends at the moment the
+     text reaches the same sticky line (smooth hand-over). Layout-only; runs in every mode. */
+  function bootCard() {
+    var row = doc.querySelector('.sa-c1'), card = doc.querySelector('.sa-c1-dev');
+    if (!row || !card) return;
+    function set() { row.style.setProperty('--sa-card', card.offsetHeight + 'px'); }
+    set();
+    if ('ResizeObserver' in window) new ResizeObserver(set).observe(card);
+    window.addEventListener('resize', set);
+    window.addEventListener('load', set);
   }
 
   function init() {
-    setTimeout(bootAds, 0); // after the ads device has built its rows (it initialises on DOMContentLoaded too)
+    setTimeout(bootCard, 0); // after the campaign device has built its card
     var anim = root.classList.contains('anim');
     if (!anim) return;
 

@@ -48,6 +48,7 @@
 <link rel="stylesheet" href="css/campaign.css">
 <link rel="stylesheet" href="css/prices.css">
 <link rel="stylesheet" href="css/scenes-a.css">
+<link rel="stylesheet" href="css/urne.css">
 <link rel="stylesheet" href="css/scenes-b.css">
 </head>
 <body>
@@ -196,7 +197,7 @@
 
   <!-- beat 1: the five rules, each arriving as a live piece -->
   <div class="wrap g12 sa-beat">
-    <div class="sa-b1-text sa-text sticky">
+    <div class="sa-b1-text sa-text sa-sticky">
       <p data-rv>From day one, we gave Pro-Inter one clear look and feel.</p>
       <p class="sa-lead" data-rv>Its rules are simple: <span class="sa-rule" data-k="color">greens and reds</span>, <span class="sa-rule" data-k="curve">the curved band</span>, <span class="sa-rule" data-k="type">bold product type</span>, <span class="sa-rule" data-k="origin">origin tags</span> and <span class="sa-rule" data-k="voice">a warm, French-first voice</span>.</p>
       <ul class="ticks" data-rv data-stagger>
@@ -331,7 +332,7 @@
         <li>Instagram and TikTok: posts, carousels, stories and reels</li>
       </ul>
     </div>
-    <div class="sa-s2-posts sticky">
+    <div class="sa-s2-posts sa-sticky">
       <figure data-line="campaign">
         <div class="sa-post" data-rv><img src="img/prointer_m08-social_06_du-bon-au-bon-prix.webp" alt="Du Bon au Bon Prix post for chicken escalopes with an origin tag" width="1080" height="1440" loading="lazy" decoding="async"></div>
         <figcaption class="cap sa-cap"><b>Campaign</b> · Du Bon au Bon Prix</figcaption>
@@ -344,36 +345,40 @@
   </div>
 
   <!-- beat 3: giveaways, goals, a campaign almost every week -->
-  <div class="wrap g12 sa-beat sa-beat--c">
-    <div class="sa-s3-text sa-text">
+  <div class="wrap g12 sa-beat sa-s3">
+    <div class="sa-s3-text sa-text sa-sticky">
       <p class="sa-lead" data-rv>Giveaways and stories make the identity interactive, online and in store.</p>
       <p data-rv>We set goals for engagement, awareness and conversion, and we read the audience through data and emotion. Our design bar is the best local and global retail work, and a new campaign goes out almost every week.</p>
       <ul class="ticks" data-rv data-stagger>
         <li>Giveaways online and in store, with a branded entry box</li>
       </ul>
+      <figure class="sa-s3-post">
+        <div class="sa-post" data-rv><img src="img/pi_social_concours_post.webp" alt="Super Jeu Concours Instagram post: win your team's jersey or a Pro-Inter ball, enter in store" width="1080" height="1350" loading="lazy" decoding="async"></div>
+        <figcaption class="cap sa-cap">Contest post, Instagram</figcaption>
+      </figure>
     </div>
-    <figure class="sa-s3-box">
-      <div class="media" data-rv><img src="img/prointer_m09-run_22_contest-box.webp" alt="Print layout of Pro-Inter's World Cup contest entry box" width="1000" height="1000" loading="lazy" decoding="async"></div>
-      <figcaption class="cap sa-cap">The branded entry box for an in-store giveaway</figcaption>
-    </figure>
+    <!-- in store: the entry box folds itself from its print file (device "urne", built by another builder; it owns its scroll wrapper and sticky stage) -->
+    <div class="sa-s3-urne">
+      <div data-pi="urne"><img src="img/pi_urne_assembled.webp" alt="Pro-Inter contest entry box, assembled" width="1200" height="1500"></div>
+    </div>
   </div>
 </section>
 <!-- section: s-social end -->
 
 <!-- section: s-ads start -->
 <section class="svc svc--ads" id="s-ads" aria-labelledby="h-ads">
-  <div class="wrap">
-    <div class="ads-head">
+  <!-- beat 1: heading left, the plan sentence right; the results against plan below, full width -->
+  <div class="wrap g12 svc-head">
+    <div class="svc-title">
       <p class="eyebrow"><span class="idx">03 / 07</span>Performance Ads</p>
-      <h2 class="h2 h2--xl" id="h-ads" data-split>Paid Media With a Plan for <em class="lt">Every&nbsp;Euro</em></h2>
+      <h2 class="h2" id="h-ads" data-split>Paid Media With a Plan for <em class="lt">Every&nbsp;Euro</em></h2>
     </div>
-  </div>
-  <!-- beat 1: a plan for every objective, beside the results against plan -->
-  <div class="wrap g12 sa-beat sa-beat--c sa-g">
-    <div class="sa-a1-text sa-text">
+    <div class="svc-text sa-text">
       <p data-rv>We run Pro-Inter's ads on Meta, Google and TikTok.</p>
       <p class="sa-lead" data-rv>Each month starts with a media plan that sets a target and a budget for every objective: engagement, awareness, traffic and reach.</p>
     </div>
+  </div>
+  <div class="wrap g12 sa-beat">
     <figure class="sa-a1-chart">
       <div data-pi="ads" data-head="off">
         <div class="media media--board" data-rv><img src="img/prointer_m08-ads_08_ads-vs-plan.webp" alt="Bar chart of Hautepierre Meta results that beat the monthly plan, 2026" width="2560" height="1440" loading="lazy" decoding="async"></div>
@@ -396,28 +401,31 @@
 
 <!-- section: s-campaign start -->
 <section class="svc svc--campaign" id="s-campaign" aria-labelledby="h-campaign">
-  <div class="wrap g12 svc-head">
+  <!-- beat 1: the card rides beside the heading (sticky), then hands over to the sticky text -->
+  <div class="wrap g12 sa-c1 sa-g">
+    <div class="sa-c1-left">
     <div class="svc-title">
       <p class="eyebrow"><span class="idx">04 / 07</span>Campaign Identity</p>
       <h2 class="h2" id="h-campaign" data-split>One Campaign Identity, <em class="lt">Everywhere</em></h2>
     </div>
-  </div>
-
-  <!-- beat 1: badge, date band, price box, origin tag; the name rotates -->
-  <div class="wrap g12 sa-beat sa-g">
-    <div class="sa-c1-text sa-text sticky">
+    <div class="sa-c1-textcol">
+    <div class="sa-c1-text sa-text sa-sticky">
       <p class="sa-lead" data-rv>We created Pro-Inter's campaign identity: a round badge, a date band, a red price box and an origin tag.</p>
       <p data-rv>The campaign name rotates, from Les Offres Gagnantes and Petits Prix to Du Bon au Bon Prix and Offre Flash. The look stays, so shoppers spot a deal at a glance.</p>
       <ul class="ticks" data-rv data-stagger>
         <li>Rotating campaign names on one visual system</li>
       </ul>
     </div>
-    <figure class="sa-c1-dev">
+    </div>
+    </div>
+    <div class="sa-c1-right">
+    <figure class="sa-c1-dev sa-sticky">
       <div data-pi="campaign">
         <div class="media media--board" data-rv><img src="img/prointer_m08-campaign_09_campaign-system.webp" alt="Four Pro-Inter campaign badges with the shared date band, price box and origin tag" width="2560" height="1440" loading="lazy" decoding="async"></div>
       </div>
       <figcaption class="cap">Four campaign badges with the shared date band, price box and origin tag</figcaption>
     </figure>
+    </div>
   </div>
 
   <!-- beat 2: the same system on three of its surfaces -->
@@ -457,27 +465,28 @@
 
 <!-- section: s-instore start -->
 <section class="svc svc--instore sb-instore" id="s-instore" aria-labelledby="h-instore">
-  <div class="wrap g12 svc-head">
-    <div class="svc-title">
-      <p class="eyebrow"><span class="idx">05 / 07</span>In-Store Media</p>
-      <h2 class="h2" id="h-instore" data-split>We Turned the Store Into a <em class="lt">Medium</em></h2>
-    </div>
-    <div class="svc-text">
-      <p data-rv>Some of our most important work for Pro-Inter happens inside the store.</p>
-    </div>
-  </div>
-
-  <!-- beat 1: every piece began as our proposal: the counter -->
+  <!-- opening + beat 1: the counter photo carries the heading; every piece began as our proposal -->
   <div class="sb-b1">
-    <div class="wrap g12 sb-b1__row">
-      <div class="sb-b1__panel" data-rv>
-        <p>Every piece of it began as our proposal, and Pro-Inter put each one in place. The goal: make the brand as visible in the aisles as it is online.</p>
+    <div class="sb-b1__over">
+      <div class="wrap g12 svc-head">
+        <div class="svc-title">
+          <p class="eyebrow"><span class="idx">05 / 07</span>In-Store Media</p>
+          <h2 class="h2" id="h-instore" data-split>We Turned the Store Into a <em class="lt">Medium</em></h2>
+        </div>
+        <div class="svc-text">
+          <p data-rv>Some of our most important work for Pro-Inter happens inside the store.</p>
+        </div>
       </div>
     </div>
     <figure class="sb-b1__fig fig">
       <div class="media media--bleed" data-rv><img src="img/prointer_m08-instore_13_butcher-counter.webp" alt="Concept visual of Pro-Inter's butcher counter with green-edged price labels and a benefits band" width="2560" height="1440" loading="lazy" decoding="async"></div>
       <figcaption class="wrap cap sb-b1__note">Concept visual of the counter set-up</figcaption>
     </figure>
+    <div class="wrap g12 sb-b1__row">
+      <div class="sb-b1__panel" data-rv>
+        <p>Every piece of it began as our proposal, and Pro-Inter put each one in place. The goal: make the brand as visible in the aisles as it is online.</p>
+      </div>
+    </div>
   </div>
 
   <!-- beat 1b: the band on that counter, whole -->
@@ -577,36 +586,41 @@
     </div>
   </div>
 
-  <!-- beat 1: the catalog, 17 pages -->
-  <div class="wrap g12 sb-beat sb-cat">
-    <div class="sb-cat__fact sb-fact">
+  <!-- beat 1: the catalog, 17 pages (objects left, text right) -->
+  <div class="wrap g12 sb-pair sb-cat">
+    <div class="sb-pair__text">
       <p class="sb-fig" aria-hidden="true" data-rv><span class="sb-fig__n">17</span><span class="sb-fig__u lt">pages</span></p>
+      <p class="sb-label sb-fig__of" aria-hidden="true" data-rv>Grande Rentrée Petits Prix catalog</p>
       <p data-rv>We design Pro-Inter's campaign catalogs and get them to shoppers in print and online. The Grande Rentrée Petits Prix catalog ran to 17&nbsp;pages.</p>
       <ul class="ticks sb-plain" data-rv data-stagger>
         <li>Campaign catalogs in print and digital</li>
       </ul>
     </div>
-    <figure class="sb-cat__fig fig" data-sb>
-      <div class="sb-cat__pages">
-        <div class="sb-sheet"><img src="img/pi_print_catalog_cover.webp" alt="Cover of the Pro-Inter Grande Rentrée Petits Prix campaign catalog" width="859" height="1215" loading="lazy" decoding="async"></div>
-        <div class="sb-sheet"><img src="img/pi_print_catalog_page.webp" alt="Pro-Inter catalog page for fruit and vegetables with the Petits Prix badge" width="959" height="1357" loading="lazy" decoding="async"></div>
+    <figure class="sb-pair__fig fig" data-sb>
+      <div class="sb-pair__sheets">
+        <div class="sb-sheet sb-sheet--outer"><img src="img/pi_print_catalog_cover.webp" alt="Cover of the Pro-Inter Grande Rentrée Petits Prix campaign catalog" width="859" height="1215" loading="lazy" decoding="async"></div>
+        <div class="sb-sheet sb-sheet--inner"><img src="img/pi_print_catalog_page.webp" alt="Pro-Inter catalog page for fruit and vegetables with the Petits Prix badge" width="959" height="1357" loading="lazy" decoding="async"></div>
       </div>
       <figcaption class="cap">Grande Rentrée Petits Prix catalog: cover and the fruit and vegetables page</figcaption>
     </figure>
   </div>
 
-  <!-- beat 2: À Table, ten recipes -->
-  <div class="wrap g12 sb-beat sb-mag">
-    <div class="sb-mag__text sb-fact">
+  <!-- beat 2: À Table, ten recipes (mirrored: text left, objects right) -->
+  <div class="wrap g12 sb-beat sb-pair sb-pair--mirror sb-mag">
+    <div class="sb-pair__text">
       <p class="sb-fig" aria-hidden="true" data-rv><span class="sb-fig__n">10</span><span class="sb-fig__u lt">recipes</span></p>
+      <p class="sb-label sb-fig__of" aria-hidden="true" data-rv>À Table, the first issue</p>
       <p data-rv>We also launched À Table, Pro-Inter's own magazine, with an edition for each store. It mixes local and global recipes with stories about the store and its products; the first issue carried ten recipes.</p>
       <ul class="ticks sb-plain" data-rv data-stagger>
         <li>À Table: recipes, store stories and product features, one edition per store</li>
       </ul>
     </div>
-    <figure class="sb-mag__fig fig" data-sb>
-      <div class="sb-sheet"><img src="img/pi_print_atable_cover.webp" alt="Cover of À Table issue one, Pro-Inter's recipe magazine of ten recipes" width="859" height="1215" loading="lazy" decoding="async"></div>
-      <figcaption class="cap">À Table, issue one</figcaption>
+    <figure class="sb-pair__fig fig" data-sb>
+      <div class="sb-pair__sheets">
+        <div class="sb-sheet sb-sheet--outer"><img src="img/pi_print_atable_cover.webp" alt="Cover of À Table Nº 02, December 2026 to January 2027, Pro-Inter Hautepierre edition" width="721" height="948" loading="lazy" decoding="async"></div>
+        <div class="sb-sheet sb-sheet--inner"><img src="img/pi_print_atable_recipe.webp" alt="À Table recipe page: Soupe de lentilles corail" width="721" height="948" loading="lazy" decoding="async"></div>
+      </div>
+      <figcaption class="cap">À Table Nº&nbsp;02, Hautepierre edition: cover and a recipe page</figcaption>
     </figure>
   </div>
 </section>
@@ -737,6 +751,7 @@
 <script src="js/campaign.js"></script>
 <script src="js/prices.js"></script>
 <script src="js/scenes-a.js"></script>
+<script src="js/urne.js"></script><!-- loads js/vendor/three.urne.min.js itself -->
 <script src="js/scenes-b.js" defer></script>
 </body>
 </html>

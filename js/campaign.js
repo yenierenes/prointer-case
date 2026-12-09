@@ -8,7 +8,7 @@
     { name: "Du Bon au Bon Prix!", date: "Oct–Dec 2026", img: "pi_badge_3.webp" },
     { name: "Offre Flash", date: "1–6 Dec 2026", img: "pi_badge_4.webp" }
   ];
-  var DUR = 2200, FLIP = 820;
+  var DUR = 1600, FLIP = 450;
   var qs = (function () { try { return new URLSearchParams(location.search); } catch (e) { return null; } })();
   var SHOT = !!(qs && qs.get("shot") === "1");
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
@@ -77,7 +77,7 @@
       var b = h("button", "pi-campaign__tab", '<span class="pi-campaign__tab-name"></span><span class="pi-campaign__tab-date"></span><span class="pi-campaign__bar" aria-hidden="true"><i></i></span>');
       b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", stage.id);
       b.children[0].textContent = d.name; b.children[1].textContent = d.date;
-      b.addEventListener("click", function () { go(i, true); });
+      b.addEventListener("click", function () { holdAfterClick(); go(i, true); });
       b.addEventListener("keydown", function (e) {
         var k = e.key, n = null;
         if (k === "ArrowRight" || k === "ArrowDown") n = (i + 1) % DATA.length;
@@ -88,7 +88,7 @@
     });
     el.appendChild(tabs);
 
-    var cur = -1, backIdx = 0, timer = 0, inView = false, hover = false, flipping = null;
+    var cur = -1, backIdx = 0, timer = 0, inView = false, kbd = false, clickHold = false, clickT = 0, flipping = null;
     var still = SHOT || mq.matches;
 
     function setFace(fc, i) {
@@ -173,7 +173,11 @@
       if (user) schedule();
     }
 
-    function playing() { return !still && inView && !hover && !document.hidden; }
+    function playing() { return !still && inView && !kbd && !clickHold && !document.hidden; }
+    function holdAfterClick() {
+      clearTimeout(clickT); clickHold = true;
+      clickT = setTimeout(function () { clickHold = false; restartBar(); schedule(); }, DUR);
+    }
     function schedule() {
       clearTimeout(timer);
       el.classList.toggle("is-playing", !still);
@@ -186,13 +190,41 @@
       return a && a.currentTime != null ? Math.max(60, DUR - a.currentTime) : DUR;
     }
 
-    el.addEventListener("mouseenter", function () { hover = true; schedule(); });
-    el.addEventListener("mouseleave", function () { hover = false; schedule(); });
-    el.addEventListener("focusin", function () { hover = true; schedule(); });
-    el.addEventListener("focusout", function (e) { if (!el.contains(e.relatedTarget)) { hover = false; schedule(); } });
+    // no pause on hover; pause only while a tab has keyboard focus (and for one cycle after a click)
+    tabs.addEventListener("focusin", function (e) {
+      var fv = false; try { fv = e.target.matches(":focus-visible"); } catch (x) { fv = true; }
+      if (fv) { kbd = true; schedule(); }
+    });
+    tabs.addEventListener("focusout", function (e) { if (!tabs.contains(e.relatedTarget)) { kbd = false; restartBar(); schedule(); } });
     document.addEventListener("visibilitychange", schedule);
     if (mq.addEventListener) mq.addEventListener("change", function () { still = SHOT || mq.matches; restartBar(); schedule(); });
 
+    // fit: if the page gives the card a fixed height, shrink the badge stage (and the gaps) until the content fits
+    var fitting = false;
+    function fit() {
+      if (fitting) return; fitting = true;
+      el.style.removeProperty("--c-stage"); el.style.removeProperty("--c-shared"); el.classList.remove("is-tight");
+      var over = el.scrollHeight - el.clientHeight;
+      if (over > 1 && el.clientWidth > 820) {
+        el.classList.add("is-tight");
+        var cs = getComputedStyle(el), padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), padH = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+        var size = Math.max(180, Math.min(el.clientHeight - padV, (el.clientWidth - padH) * 0.46));
+        el.style.setProperty("--c-stage", size + "px");
+        // the right column decides the height: narrow the shared parts first, then the badge if still needed
+        var sw = shared.getBoundingClientRect().width;
+        for (var k = 0; k < 6 && el.scrollHeight - el.clientHeight > 1 && sw > 300; k++) {
+          sw = Math.max(300, sw - (el.scrollHeight - el.clientHeight) * 2.4 - 4);
+          el.style.setProperty("--c-shared", sw + "px");
+        }
+        for (k = 0; k < 4 && el.scrollHeight - el.clientHeight > 1; k++) {
+          size = Math.max(180, size - (el.scrollHeight - el.clientHeight) - 2);
+          el.style.setProperty("--c-stage", size + "px");
+        }
+      }
+      fitting = false;
+    }    if ("ResizeObserver" in window) new ResizeObserver(function () { requestAnimationFrame(fit); }).observe(el);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    window.addEventListener("load", fit);
     go(0);
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (en) {
