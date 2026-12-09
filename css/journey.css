@@ -8,12 +8,17 @@
 
 /* ---------- pinned scene: only once JS has initialised, on desktop, with motion allowed ---------- */
 .pi-journey__pin{display:none}
-@media (min-width:861px) and (prefers-reduced-motion:no-preference){
+@media (prefers-reduced-motion:no-preference){
   .pi-journey--js{height:250vh}
   .pi-journey--js .pi-journey__pin{display:block;position:sticky;top:0;height:100vh;min-height:620px;overflow:hidden}
   .pi-journey--js .pi-journey__row-wrap{display:none}
   .pi-journey--js.pi-journey--shot{height:auto}
   .pi-journey--js.pi-journey--shot .pi-journey__pin{position:relative;height:900px}
+}
+@media (max-width:860px) and (prefers-reduced-motion:no-preference){
+  .pi-journey--js{height:180vh;height:180svh}
+  .pi-journey--js .pi-journey__pin{height:100vh;height:100svh;min-height:600px}
+  .pi-journey--js.pi-journey--shot .pi-journey__pin{height:844px}
 }
 
 .pi-journey__line{position:absolute;z-index:7;left:var(--gut,80px);right:var(--gut,80px);top:5.5%;margin:0;
@@ -112,11 +117,20 @@
 .pi-journey__prev-img{display:block;flex:1;min-height:0;margin:0 -6.5% 12px;background:linear-gradient(135deg,#e4e4e4,#d4d4d4)}
 .pi-journey__prev .pi-journey__icons{margin-bottom:8px}
 .pi-journey__cshadow{position:absolute;left:0;top:0;z-index:3;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,0));filter:blur(8px);opacity:0;pointer-events:none;will-change:transform,opacity}
-.pi-journey__ghost{position:absolute;left:0;top:0;z-index:5;border-radius:10px;overflow:hidden;opacity:0;pointer-events:none;transform-origin:50% 50%;will-change:transform,opacity}
-.pi-journey__ghost img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pi-journey__gloss{position:absolute;inset:-25%;z-index:2;pointer-events:none;mix-blend-mode:screen;opacity:0;will-change:transform,opacity;
   background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.26) 50%,transparent 62%)}
 .pi-journey__ring{will-change:transform,opacity}
 .pi-journey__marker{position:absolute;left:0;top:-5px;width:12px;height:12px;margin-left:-1px;border-radius:50%;background:var(--j-green);
   box-shadow:0 0 0 4px rgba(0,181,56,.18),0 0 14px rgba(0,181,56,.55);will-change:transform}
 .pi-journey__shelf-edge{will-change:transform}
+
+/* portrait (phones): band runs down; labels stack at the side with a vertical marker */
+.pi-journey--v .pi-journey__line{max-width:12ch}
+.pi-journey--v .pi-journey__steps ol{grid-template-columns:1fr;grid-auto-rows:var(--row,38px)}
+.pi-journey--v .pi-journey__steps li{padding:0 0 0 22px;line-height:1;display:flex;align-items:flex-start;font-size:12px}
+.pi-journey--v .pi-journey__track{left:0;right:auto;top:0;bottom:auto;width:2px;height:calc(var(--row,38px) * 3)}
+.pi-journey--v .pi-journey__fill{transform-origin:50% 0}
+.pi-journey--v .pi-journey__marker{left:-5px;top:-1px;margin:0}
+.pi-journey--v .pi-journey__stop figcaption{font-size:11px}
+.pi-journey--v .pi-journey__stop figcaption small{font-size:11px}
+.pi-journey--v .pi-journey__shelf{font-size:11px}

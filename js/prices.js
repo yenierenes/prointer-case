@@ -84,7 +84,7 @@
     var tags = lis.map(function (li, i) {
       return { li: li, sw: li.querySelector(".pi-prices__swing"), a: li.offsetWidth > 300 && window.innerWidth <= 600 ? -7 : -13, w: 0, y: -18, vy: 0, on: false, delay: (i % 3) * 110, t0: 0 };
     });
-    var K = 70, C = 4.2, KY = 140, CY = 22;
+    var K = 70, C = 7.5, KY = 140, CY = 22;
     var scrollV = 0, lastY = window.scrollY, lastT = 0, raf = 0, visible = false;
 
     function extVel() {
@@ -97,7 +97,7 @@
       var dt = lastT ? Math.min(0.033, (now - lastT) / 1000) : 0.016; lastT = now;
       var y = window.scrollY, v = (y - lastY) / dt; lastY = y;
       scrollV += (v - scrollV) * 0.15;
-      var target = clamp(-extVel() / 1000 * 3.2, -6, 6), busy = false;
+      var target = clamp(-extVel() / 1000 * 1.1, -2.2, 2.2), busy = false;
       tags.forEach(function (t) {
         if (!t.on || now < t.t0) { if (t.on) busy = true; return; }
         var acc = -K * (t.a - target) - C * t.w;
@@ -106,7 +106,7 @@
         t.sw.style.transform = "translate3d(0," + t.y.toFixed(2) + "px,0) rotate(" + t.a.toFixed(3) + "deg)";
         if (Math.abs(t.a - target) > 0.02 || Math.abs(t.w) > 0.05 || Math.abs(t.y) > 0.05) busy = true;
       });
-      if (busy || (visible && Math.abs(scrollV) > 5)) raf = requestAnimationFrame(frame); else lastT = 0;
+      if (busy || (visible && Math.abs(scrollV) > 20)) raf = requestAnimationFrame(frame); else lastT = 0;
     }
     function kick() { if (!raf) raf = requestAnimationFrame(frame); }
     window.addEventListener("scroll", function () { if (visible) kick(); }, { passive: true });
@@ -114,7 +114,7 @@
     tags.forEach(function (t) {
       t.li.addEventListener("pointermove", function (e) {
         if (!t.on || e.pointerType === "touch") return;
-        t.w += clamp((e.movementX || 0) * 5, -60, 60); kick();
+        t.w += clamp((e.movementX || 0) * 3, -36, 36); kick();
       });
     });
 

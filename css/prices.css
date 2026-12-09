@@ -26,7 +26,7 @@
 /* value: the red price box */
 [data-pi="prices"] li strong,.pi-prices__value{
   order:2; position:relative; display:flex; align-items:center; justify-content:center; width:100%;
-  max-width:400px; min-height:clamp(180px,15.5vw,224px); padding:32px 18px 18px; border-radius:8px;
+  min-height:clamp(180px,15.5vw,224px); padding:32px 18px 18px; border-radius:8px;
   background:var(--pr-red); color:#fff;
   box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 22px 40px -24px rgba(0,0,0,.8);
   font:900 clamp(88px,9.6vw,148px)/.8 var(--f-body); letter-spacing:-.045em;
@@ -34,10 +34,10 @@
 [data-pi="prices"] li em,.pi-prices__note{order:3;display:block;max-width:30ch;margin:18px auto 0;font:400 16px/1.45 var(--f-body);font-style:normal;color:var(--pr-note)}
 
 /* split numerals (JS): big integer, raised unit on top, decimals below — the way the tags set 25,99 € */
-.pi-prices__num{display:inline-flex;align-items:stretch;line-height:.8}
+.pi-prices__num{position:relative;display:inline-flex;align-items:stretch;line-height:.8}
 .pi-prices__big{display:inline-block;text-align:right;font-variant-numeric:tabular-nums}
-.pi-prices__side{display:inline-flex;flex-direction:column;justify-content:space-between;align-items:flex-start;margin-left:.04em;padding:.02em 0 .0em}
-.pi-prices__side--pre{margin:0 .03em 0 0;justify-content:flex-start}
+.pi-prices__side{position:absolute;left:100%;top:0;bottom:0;display:inline-flex;flex-direction:column;justify-content:space-between;align-items:flex-start;margin-left:.04em;padding:.02em 0 .0em}
+.pi-prices__side--pre{left:auto;right:100%;margin:0 .05em 0 0;justify-content:flex-start;align-items:flex-end}
 .pi-prices__unit,.pi-prices__dec{font-size:.42em;line-height:.85;letter-spacing:-.02em}
 .pi-prices__unit{margin-top:.04em}
 .pi-prices__dec{margin-bottom:-.02em}

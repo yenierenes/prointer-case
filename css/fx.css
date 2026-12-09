@@ -1,13 +1,13 @@
-/* Pro-Inter case page — effects layer (fx.js). Everything here is gated by html.anim (JS on,
-   no ?shot=1, no reduced motion) or by html.fx / html.fx-ptr, which fx.js sets. Only transform,
-   opacity, clip-path, filter and mask animate. */
+/* Pro-Inter case page — entrances and effects.
+   Every rule that hides or moves something is gated by html.anim (JS on, no ?shot=1, no reduced motion),
+   so ?shot=1, reduced motion and no-JS always show the final state.
+   One entrance per kind of object, all ≤ 0.7 s; only transform / opacity / clip-path / mask animate. */
 
 @property --dot{syntax:'<length>';inherits:false;initial-value:8px}
 
-/* ---------- 1. opening: deep green, swept away by the curved band ---------- */
+/* ---------- opening: deep green, swept away by the curved band ---------- */
 .fx-intro{display:none}
-.anim .fx-intro{display:block;position:fixed;inset:0;z-index:300;pointer-events:none;overflow:hidden;
-  animation:fx-failsafe 0s linear 4s forwards}
+.anim .fx-intro{display:block;position:fixed;inset:0;z-index:300;pointer-events:none;overflow:hidden;animation:fx-failsafe 0s linear 4s forwards}
 .anim .fx-intro.done{visibility:hidden}
 @keyframes fx-failsafe{to{visibility:hidden}}
 .fx-intro span{position:absolute;top:-6%;bottom:-6%;left:-46%;width:150%;transform:translate3d(0,0,0);
@@ -16,89 +16,98 @@
 .fx-intro__cover{background:var(--pi-deep)}
 .fx-intro.go .fx-intro__cover{transform:translate3d(104%,0,0)}
 .fx-intro.go .fx-intro__band{transform:translate3d(104%,0,0);transition-delay:.13s}
+/* the video's wrapper settles from 1.12 while it is uncovered (the video element itself is never transformed) */
+.anim .hero-inner{transform:scale(1.12);transition:transform 1.4s var(--e-out) .1s}
+.anim .hero.go .hero-inner{transform:none}
 
-/* ---------- 2. LED resolve: dot matrix -> full picture ---------- */
-.fx .media,.fx .fan-card,.fx .cover{background:transparent}
+/* ---------- text ---------- */
+.anim [data-rv]:not(.media):not(.fan):not(.table):not(.pack-board):not([data-stagger]){opacity:0;transform:translate3d(0,16px,0);transition:opacity .6s var(--e-out),transform .7s var(--e-out)}
+.anim [data-rv].in:not(.media):not(.fan):not(.table):not(.pack-board):not([data-stagger]){opacity:1;transform:none}
+.anim [data-stagger]>*{opacity:0;transform:translate3d(0,12px,0);transition:opacity .5s var(--e-out),transform .6s var(--e-out);transition-delay:calc(var(--d,0) * 1ms + 80ms)}
+.anim [data-stagger].in>*{opacity:1;transform:none}
+/* headings: lines rise out of their mask (no rotation) */
+.anim [data-split]:not(.is-split){visibility:hidden}
+.anim [data-split] .w{transform:translate3d(0,108%,0);transition:transform .9s var(--e-out);transition-delay:calc(var(--i,0) * 90ms + var(--wi,0) * 30ms)}
+.anim [data-split].in .w{transform:none}
+/* the title also sharpens as it rises (opening only) */
+.anim .hero .h1 .w{opacity:0;filter:blur(10px);transition:transform 1s var(--e-out),opacity .6s var(--e-out),filter .8s var(--e-out);
+  transition-delay:calc(var(--i,0) * 110ms + var(--wi,0) * 50ms)}
+.anim .hero .h1.in .w{opacity:1;filter:none}
+.anim .ch-list li[data-rv]{transform:translate3d(0,24px,0)}
+
+/* ---------- images: each entrance comes from what the thing is ---------- */
+/* boards (identity board, channel map, ads chart fallback, loop fallback): a clean fade with a 16px rise */
+.anim .media[data-rv]{opacity:0;transform:translate3d(0,16px,0);transition:opacity .6s var(--e-out),transform .7s var(--e-out)}
+.anim .media[data-rv].in{opacity:1;transform:none}
+
+/* butcher counter photo: the curved green band wipe (its one use besides the opening) */
+.anim .media--bleed[data-rv]{opacity:1;transform:none}
+.anim .media--bleed[data-rv]::before,.anim .media--bleed[data-rv]::after{content:"";position:absolute;top:-1px;bottom:-1px;left:-30%;width:132%;z-index:2;pointer-events:none;
+  border-radius:34% 0 0 12% / 100% 0 0 40%;transform:translate3d(0,0,0);transition:transform .7s var(--e-inout)}
+.anim .media--bleed[data-rv]::before{background:linear-gradient(90deg,var(--pi-deep),var(--pi-green) 22%);transition-delay:.1s}
+.anim .media--bleed[data-rv]::after{background:var(--bg)}
+.anim .media--bleed[data-rv].in::before,.anim .media--bleed[data-rv].in::after{transform:translate3d(101%,0,0)}
+
+/* social posts: arrive like a feed, sliding up one after another into the fan */
+.anim .fan:not(.in) .fan-card{opacity:0;transform:translate3d(0,22%,0)}
+.anim .fan .fan-card:nth-child(2){transition-delay:.09s}
+.anim .fan .fan-card:nth-child(3){transition-delay:.18s}
+
+/* covers: laid down on the table, the shadow grows as they land */
+.anim .table .cover{transition:transform .7s var(--e-out),opacity .3s ease,box-shadow .7s var(--e-out)}
+.anim .table .cover--b{transition-delay:.12s}
+.anim .table:not(.in) .cover{opacity:0;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.anim .table:not(.in) .cover--a{transform:translate3d(-2%,-5%,0) rotate(-9deg) scale(1.05)}
+.anim .table:not(.in) .cover--b{transform:translate3d(2%,-5%,0) rotate(7deg) scale(1.05)}
+
+/* campaign trio: slide in along the row */
+.anim .rail-card[data-rv]:not(.in){opacity:0;transform:translate3d(56px,0,0)}
+.anim .rail-card[data-rv]{transition:opacity .5s var(--e-out),transform .7s var(--e-out)}
+.anim .rail-card:nth-child(2){transition-delay:.08s}
+.anim .rail-card:nth-child(3){transition-delay:.16s}
+
+/* run: a staggered scale-settle from 0.96 */
+.anim .run-card[data-rv]:not(.in){opacity:0;transform:scale(.96)}
+.anim .run-card[data-rv]{transition:opacity .5s var(--e-out),transform .7s var(--e-out)}
+.anim .run-card:nth-child(2){transition-delay:.1s}
+.anim .run-card:nth-child(3){transition-delay:.2s}
+
+/* app board: a quiet fade */
+.anim .pack-board[data-rv]{opacity:0;transition:opacity .7s ease}
+.anim .pack-board[data-rv].in{opacity:1}
+
+/* the LED test board: the one image that resolves from a dot matrix */
 .fx img.fx-led{--cell:11px;
   -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 var(--dot),transparent calc(var(--dot) + .6px));
           mask-image:radial-gradient(circle at 50% 50%,#000 var(--dot),transparent calc(var(--dot) + .6px));
   -webkit-mask-size:var(--cell) var(--cell);mask-size:var(--cell) var(--cell);
-  -webkit-mask-position:0 0;mask-position:0 0;
-  transition:--dot .95s cubic-bezier(.6,0,.3,1) var(--gd,0ms),filter .95s cubic-bezier(.5,0,.3,1) var(--gd,0ms),scale 1.4s var(--e-out) var(--gd,0ms)}
-.fx img.fx-led.fx-wait{--dot:1.15px;filter:blur(6px) saturate(1.35) brightness(1.15);scale:1.06}
-.fx img.fx-led.fx-done{-webkit-mask-image:none;mask-image:none;filter:none;transition:none}
-/* shadows of tilted objects appear with the picture, not before it */
-.fx .fan-card,.fx .cover{transition:transform 1.3s var(--e-out),box-shadow .8s ease}
-.fx .fan:not(.in) .fan-card,.fx .table:not(.in) .cover{box-shadow:none}
+  transition:--dot .7s cubic-bezier(.6,0,.3,1)}
+.fx img.fx-led.fx-wait{--dot:1.15px}
+.fx img.fx-led.fx-done{-webkit-mask-image:none;mask-image:none;transition:none}
+.fx .instore-test .media[data-rv]{opacity:1;transform:none}
 
-/* ---------- 3. depth: inner parallax frames ---------- */
-.fx [data-depth] img{transform:scale(1.12);will-change:translate}
-
-/* ---------- curved band: section entrances only ---------- */
-.fx-band{position:absolute;left:0;top:0;width:100%;height:clamp(46px,7vw,110px);z-index:2;pointer-events:none;
-  clip-path:inset(0 100% 0 0)}
-.fx-band svg{display:block;width:100%;height:100%}
-.fx-band.go{animation:fx-band 1.5s var(--e-inout) forwards}
-@keyframes fx-band{0%{clip-path:inset(0 100% 0 0)}45%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 100%)}}
-.fx .fx-has-band{position:relative}
-
-/* ---------- 4. text that fills ---------- */
+/* ---------- text fills ---------- */
 .fx .fw{transition:opacity .25s linear}
 .fx .ch-n{font-variant-numeric:tabular-nums}
 
-/* ---------- 5. pointer: cursor, glare, spotlight, lightbox ---------- */
+/* ---------- pointer: a small dot that becomes a labelled disc over the fan and the CTA ---------- */
 .fx-cursor{position:fixed;left:0;top:0;z-index:400;pointer-events:none;width:0;height:0}
 .fx-cursor__disc{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;background:var(--white);
-  display:flex;align-items:center;justify-content:center;transform:scale(.1);transition:transform .45s var(--e-out),background-color .3s;
-  mix-blend-mode:difference}
-.fx-cursor__label{font:700 13px/1 var(--f-body);letter-spacing:.04em;color:var(--ink);opacity:0;transform:scale(.6);transition:opacity .25s,transform .45s var(--e-out);white-space:nowrap}
+  display:flex;align-items:center;justify-content:center;transform:scale(.1);transition:transform .4s var(--e-out);mix-blend-mode:difference}
+.fx-cursor__label{font:700 13px/1 var(--f-body);letter-spacing:.04em;color:var(--ink);opacity:0;transition:opacity .2s;white-space:nowrap}
 .fx-cursor.is-on .fx-cursor__disc{transform:scale(1);mix-blend-mode:normal}
-.fx-cursor.is-on .fx-cursor__label{opacity:1;transform:none}
+.fx-cursor.is-on .fx-cursor__label{opacity:1}
 .fx-cursor.is-hidden .fx-cursor__disc{transform:scale(0)}
-.fx-cursor.is-cta .fx-cursor__disc{background:var(--white)}
-
-.fx-glare{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;opacity:0;
-  background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.32),rgba(255,255,255,0) 52%);mix-blend-mode:soft-light}
-.fx-ptr .fan,.fx-ptr .table,.fx-ptr .rail-row,.fx-ptr .run-row{perspective:1100px}
-.fx-ptr .fan-card,.fx-ptr .cover,.fx-ptr .rail-card,.fx-ptr .run-card{will-change:transform}
+.fx-ptr .fan,.fx-ptr .table{perspective:1100px}
 .fx-ptr .fan{cursor:grab;touch-action:pan-y}
 .fx-ptr .fan.is-drag{cursor:grabbing}
 .fx-ptr .fan.is-drag .fan-card{transition:transform .18s linear}
-/* drag spreads or gathers the fan */
 .fx-ptr .fan.in .fan-card:nth-child(1){transform:translate3d(calc(5% + (1 - var(--spread,1)) * 62%),5%,0) rotate(calc(-5deg * var(--spread,1)))}
 .fx-ptr .fan.in .fan-card:nth-child(3){transform:translate3d(calc(-5% - (1 - var(--spread,1)) * 62%),5%,0) rotate(calc(5deg * var(--spread,1)))}
-.fx-ptr .fan.in:not(.is-drag) .fan-card:nth-child(n):hover{transform:translate3d(0,-4%,0) rotate(0);z-index:4;transition-duration:.6s}
 
-.fx-spot{position:fixed;left:0;top:0;width:760px;height:760px;margin:-380px 0 0 -380px;z-index:-1;pointer-events:none;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,255,255,.055),rgba(255,255,255,0) 62%);opacity:0;transition:opacity .5s ease;will-change:transform}
-.fx-spot.is-on{opacity:1}
-
-.fx-lb{position:fixed;inset:0;z-index:350;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;
-  background:rgba(10,10,10,.94);opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s;cursor:zoom-out}
-.fx-lb.is-open{opacity:1;visibility:visible;transition:opacity .35s ease}
-.fx-lb img{max-width:100%;max-height:92vh;width:auto;height:auto;border-radius:10px;transform:scale(.96);transition:transform .5s var(--e-out)}
-.fx-lb.is-open img{transform:none}
-.fx-lb button{position:absolute;top:18px;right:22px;background:none;border:1px solid rgba(255,255,255,.3);color:var(--white);border-radius:999px;
-  font:700 14px/1 var(--f-body);padding:10px 16px;cursor:pointer}
-.fx-view{cursor:zoom-in}
-
-/* ---------- 6. page background cross-fade + sign-off marquee ---------- */
-.fx-bg{position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--bg)}
-.fx-xfade .hero,.fx-xfade .challenge,.fx-xfade .paper{background:transparent}
-.fx-marquee{position:absolute;left:0;top:50%;z-index:0;pointer-events:none;white-space:nowrap;
-  font-family:var(--f-display);font-size:clamp(120px,19vw,300px);line-height:1;letter-spacing:-.03em;color:transparent;
-  -webkit-text-stroke:1px rgba(255,255,255,.12);transform:translate3d(0,-50%,0);will-change:transform}
-.fx-marquee span{display:inline-block;padding-right:.4em}
-.fx .signoff{position:relative;overflow:hidden}
-.fx .signoff .wrap{position:relative;z-index:1}
-
-/* ---------- 7. #prointercase: staggered LED flicker ---------- */
+/* ---------- sign-off: #prointercase letters arrive with a brief LED flicker ---------- */
 .fx .hashtag .ch{opacity:0}
-.fx .hashtag.fx-on .ch{animation:fx-flick .8s steps(1,end) calc(var(--ci,0) * 55ms) both}
-@keyframes fx-flick{
-  0%{opacity:0}12%{opacity:1;text-shadow:0 0 .18em rgba(255,255,255,.55)}24%{opacity:.12}36%{opacity:1}
-  48%{opacity:.4}60%{opacity:1;text-shadow:0 0 .12em rgba(255,255,255,.35)}100%{opacity:1;text-shadow:none}}
+.fx .hashtag.fx-on .ch{animation:fx-flick .6s steps(1,end) calc(var(--ci,0) * 45ms) both}
+@keyframes fx-flick{0%{opacity:0}15%{opacity:1}30%{opacity:.15}45%{opacity:1}60%{opacity:.45}75%{opacity:1}100%{opacity:1}}
 
-@media (prefers-reduced-motion:reduce){
-  .fx-intro,.fx-cursor,.fx-spot,.fx-marquee,.fx-band{display:none!important}
-}
+@media (prefers-reduced-motion:reduce){.fx-intro,.fx-cursor{display:none!important}}

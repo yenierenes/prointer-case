@@ -1,74 +1,56 @@
-/* Pro-Inter case · device: LED strip. Scoped to .pi-led / [data-pi="led"]. */
+/* Pro-Inter case · device: LED strip. Scoped to .pi-led / [data-pi="led"].
+   A fine-pitch LED video strip in a slim matte-black aluminium housing. */
 [data-pi="led"]{
-  --pi-led-p:4px;                 /* LED pitch, set by JS from the element size */
-  --pi-led-bg:#070707;
-  position:relative; display:block; overflow:hidden; box-sizing:border-box;
-  isolation:isolate;
-  background-color:var(--pi-led-bg);
-  /* unlit LED grid: visible before JS and behind the canvas */
-  background-image:radial-gradient(circle at 50% 50%, #1d1817 0 34%, transparent 42%);
-  background-size:var(--pi-led-p) var(--pi-led-p);
-  contain:layout paint;
+  --pi-led-bezel:#141414;
+  position:relative; display:block; box-sizing:border-box; width:100%;
+  background:#0a0a0a;
 }
-/* live: the band itself clips the LEDs, but the halo may spill onto the page */
-[data-pi="led"].pi-led--live{overflow:visible; contain:layout;}
-.pi-led__clip{position:absolute; inset:0; overflow:hidden; border-radius:inherit; z-index:1;}
-/* thin: full-width band */
-[data-pi="led"]:not([data-size="big"]){
-  width:100%; height:52px;
-  border-top:1px solid #1f1f1f; border-bottom:1px solid #1f1f1f;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.03), inset 0 -10px 18px rgba(0,0,0,.55);
-}
-/* big: panel of stacked strips, ~16:5 */
-[data-pi="led"][data-size="big"]{
-  --pi-led-p:6px;
-  width:100%; max-width:var(--wrap,1280px); margin-inline:auto;
-  aspect-ratio:16/5;
-  border-radius:10px;
-  background-color:#0a0a0a;
-  background-image:none;
-  box-shadow:0 0 0 1px #222, inset 0 0 0 6px #0f0f0f, inset 0 0 40px rgba(0,0,0,.8), 0 30px 60px -30px rgba(0,0,0,.8);
-}
+/* thin: a single full-width strip; height reserved before JS */
+[data-pi="led"]:not([data-size="big"]){ height:72px; }
+/* big: one cabinet, four stacked strips, ~16:5 */
+[data-pi="led"][data-size="big"]{ max-width:var(--wrap,1280px); margin-inline:auto; aspect-ratio:16/5; border-radius:2px; }
 
-.pi-led__stage{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);}
-.pi-led--thin .pi-led__stage{left:0; transform:translate(0,-50%);}
-.pi-led__px,.pi-led__bloom{position:absolute; left:0; top:0; display:block; image-rendering:pixelated; image-rendering:crisp-edges;}
-.pi-led__px{
-  -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 0 36%, rgba(0,0,0,.55) 41%, transparent 47%);
-          mask-image:radial-gradient(circle at 50% 50%, #000 0 36%, rgba(0,0,0,.55) 41%, transparent 47%);
-  -webkit-mask-size:var(--pi-led-p) var(--pi-led-p); mask-size:var(--pi-led-p) var(--pi-led-p);
-  -webkit-mask-repeat:repeat; mask-repeat:repeat;
+/* housing: matte aluminium bezel, hairline highlight on top, soft shadow below */
+.pi-led__cab{
+  position:absolute; inset:0; display:flex; flex-direction:column; gap:4px; padding:5px 0;
+  background:linear-gradient(180deg,#1c1c1c 0%,#121212 40%,#0d0d0d 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.9), 0 14px 22px -12px rgba(0,0,0,.85), 0 2px 3px rgba(0,0,0,.5);
+  border-radius:inherit; overflow:hidden;   /* bloom may spill onto the bezel, never past the housing */
 }
-.pi-led__bloom{
-  image-rendering:auto;
-  filter:blur(calc(var(--pi-led-p) * .8)) saturate(1.2);
-  opacity:.55; mix-blend-mode:screen;
-}
-.pi-led--live .pi-led__px{ z-index:1; }
-.pi-led--live .pi-led__bloom{ z-index:2; }
-/* soft glow halo cast onto the page around the sign (ink overflow only: no layout, no scroll) */
-.pi-led__stage--halo{z-index:2; pointer-events:none;}
-.pi-led__halo{position:absolute; left:0; top:0; display:block; filter:blur(calc(var(--pi-led-p) * 4)) saturate(1.3); opacity:.42; mix-blend-mode:screen; transform:scale(1.02,1.5); transform-origin:50% 50%;}
-.pi-led--big .pi-led__halo{opacity:.3; transform:scale(1.04,1.1);}
+.pi-led--big .pi-led__cab{ padding:8px; gap:4px; background:linear-gradient(180deg,#1d1d1d 0%,#131313 35%,#0c0c0c 100%); }
 .pi-led__glass{
-  position:absolute; inset:0; pointer-events:none; z-index:3; border-radius:inherit;
-  background:linear-gradient(172deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.015) 38%, transparent 39%),
-             linear-gradient(0deg, rgba(0,0,0,.25), transparent 30%);
+  position:relative; flex:1 1 0; min-height:0; overflow:hidden; background:#000;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.05);
+}
+.pi-led--big .pi-led__glass{ border-radius:1px; }
+.pi-led__px{ position:absolute; left:0; top:0; display:block; }
+/* bloom: blurred copy of the picture, allowed to spill a few px past the glass onto the bezel */
+.pi-led__bloom{
+  position:absolute; pointer-events:none; display:block;
+  filter:blur(4px) saturate(1.2) brightness(1.15); opacity:.3; mix-blend-mode:screen;
+  -webkit-clip-path:inset(-8px -8px -8px -8px); clip-path:inset(-8px -8px -8px -8px);
+}
+.pi-led--big .pi-led__bloom{ filter:blur(5px) saturate(1.2) brightness(1.15); }
+/* glass: faint reflection, darker towards the bottom edge */
+.pi-led__sheen{
+  position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:linear-gradient(178deg, rgba(255,255,255,.045) 0%, rgba(255,255,255,.012) 45%, rgba(0,0,0,0) 46%, rgba(0,0,0,.12) 100%);
 }
 
-/* no-JS fallback: a static line of the campaign words */
+/* no-JS fallback: a dark strip with a static line of the campaign words */
+[data-pi="led"]:not(.pi-led--live){ overflow:hidden; box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 14px 22px -12px rgba(0,0,0,.85); }
 [data-pi="led"]:not(.pi-led--live)::after{
-  content:"DU BON AU BON PRIX !  \00B7  OFFRE FLASH  \00B7  PETITS PRIX !  \00B7  LES OFFRES GAGNANTES  \00B7  MANDARINES 0,49 \20AC";
+  content:"DU BON AU BON PRIX !   \00B7   OFFRE FLASH   \00B7   PETITS PRIX !   \00B7   MANDARINES 0,49 \20AC";
   position:absolute; left:0; right:0; top:50%; transform:translateY(-50%);
-  padding-left:16px; white-space:nowrap; overflow:hidden;
-  font:700 22px/1 ui-monospace,Consolas,monospace; letter-spacing:.08em;
-  color:#ff2e22; text-shadow:0 0 6px rgba(255,46,34,.7);
+  padding-left:20px; white-space:nowrap; overflow:hidden;
+  font:900 22px/1 var(--f-body,system-ui,sans-serif); color:#fff;
 }
 [data-pi="led"][data-size="big"]:not(.pi-led--live)::after{ font-size:clamp(16px,3vw,40px); text-align:center; padding:0 16px; white-space:normal; }
 
 @media (max-width:600px){
-  [data-pi="led"]:not([data-size="big"]){ height:40px; --pi-led-p:3px; }
-  [data-pi="led"][data-size="big"]{ aspect-ratio:16/9; border-radius:8px; --pi-led-p:3px; }
+  [data-pi="led"]:not([data-size="big"]){ height:56px; }
+  [data-pi="led"][data-size="big"]{ aspect-ratio:16/10; }
+  .pi-led--big .pi-led__cab{ padding:5px; gap:3px; }
+  .pi-led__bloom{ filter:blur(3.5px) saturate(1.15) brightness(1.1); }
   [data-pi="led"]:not(.pi-led--live)::after{ font-size:15px; }
 }
-@media (prefers-reduced-motion:reduce){ .pi-led__halo{opacity:.25;} }

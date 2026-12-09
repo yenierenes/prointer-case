@@ -1,0 +1,195 @@
+/* Pro-Inter case page — scenes B: 05 In-Store Media, 06 Print & Publishing, 07 Packaging, POS & App.
+   Every class is .sb-… ; motion states are gated by html.anim, so ?shot=1, reduced motion and no-JS show the final state.
+   Reveal hooks: [data-sb] gets .sb-on from js/scenes-b.js when it enters the view. */
+
+:root{
+  --sb-beat:clamp(96px,10vw,160px);           /* beat -> beat */
+  --sb-edge:max(var(--gut),calc((100% - var(--wrap)) / 2));
+  --sb-led-red:#E70200;                       /* sampled from the LED test strip */
+}
+
+/* ---------- shared bits ---------- */
+.sb-beat{margin-top:var(--sb-beat);align-items:start}
+.sb-label{margin:0;font:700 13px/1.3 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.paper .sb-label{color:var(--mute-paper)}
+.sb-lede{font-family:var(--f-display);font-size:clamp(24px,2.3vw,34px);line-height:1.22;letter-spacing:-.012em;color:var(--white);max-width:22em;text-wrap:pretty}
+.paper .sb-lede{color:var(--ink)}
+/* bullets that sit beside Pro-Inter red: no agency accent dot (red and orange never side by side) */
+.sb-plain li:first-child::after{display:none}
+.sb-ticks-solo{margin-top:var(--s-tl)}
+
+/* =================================================================== 05 IN-STORE */
+
+/* beat 1: the counter photo, the sentence cut into its lower edge */
+.sb-b1{display:flex;flex-direction:column;margin-top:var(--s-hm)}
+.sb-b1__fig{order:1}
+.sb-b1__fig .media img{width:100%;height:auto}
+.sb-b1__note{margin-top:var(--s-cap)}
+.sb-b1{--sb-cut:clamp(140px,13vw,200px)}
+.sb-b1__row{order:2;position:relative;z-index:3;margin-top:calc(-1 * var(--sb-cut));min-height:calc(var(--sb-cut) + 40px)}
+.sb-b1__panel{grid-column:7 / -1;align-self:start;height:var(--sb-cut);position:relative;background:var(--bg);margin-left:-40px;padding:40px 0 8px 40px}
+.sb-b1__panel::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:50vw;background:var(--bg)}
+.sb-b1__panel p{color:var(--body);max-width:36em}
+.sb-b1__panel p+p{margin-top:var(--s-pp)}
+
+/* beat 1b: the six-promise band, one long strip */
+.sb-band{margin-top:var(--s-hm)}
+.sb-band__head{display:flex;justify-content:space-between;align-items:baseline;gap:24px;margin-bottom:16px}
+.sb-band__head .sb-label:last-child{font-weight:400;letter-spacing:.01em;text-transform:none;font-size:14px}
+.sb-band__view{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;
+  padding:0 var(--sb-edge);scroll-padding-left:var(--sb-edge);-webkit-overflow-scrolling:touch}
+.sb-band__view::-webkit-scrollbar{display:none}
+.sb-band__track{position:relative;display:block;width:max-content}
+.sb-band__track::after{content:"";position:absolute;left:100%;top:0;width:var(--sb-edge);height:1px}
+.sb-band__track img{display:block;height:clamp(150px,15vw,216px);width:auto;max-width:none;border-radius:var(--r-img)}
+.sb-snap{position:absolute;top:0;width:1px;height:1px;scroll-snap-align:start}
+.sb-band__view:focus-visible{outline-offset:-3px}
+.sb-band__hint{display:none}
+/* drifting (desktop, motion on): scroll moves the strip across, no scrollbar */
+.sb-band__view.sb-drift{overflow:hidden;scroll-snap-type:none}
+.sb-band__view.sb-drift .sb-band__track{will-change:transform}
+
+/* beat 2: the five kinds of film, a live playlist */
+.sb-films__text{grid-column:7 / span 6;grid-row:1}
+.sb-films__text p{color:var(--body);max-width:36em}
+.sb-films__list{grid-column:1 / span 5;grid-row:1;list-style:none;margin:0;padding:0;counter-reset:sbf}
+.sb-films__list li{position:relative;display:grid;grid-template-columns:48px 1fr;align-items:baseline;padding:18px 0 20px;border-top:1px solid var(--line);
+  font-family:var(--f-display);font-size:clamp(26px,2.7vw,40px);line-height:1.1;letter-spacing:-.015em;color:var(--white)}
+.sb-films__list li:last-child{border-bottom:1px solid var(--line)}
+.sb-films__list li>span:last-child::first-letter{text-transform:uppercase}
+.sb-films__list .sb-n{font:400 14px/1 var(--f-body);letter-spacing:.06em;color:var(--mute);font-variant-numeric:tabular-nums}
+.sb-films__list li::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--white);transform:scaleX(0);transform-origin:0 50%}
+.anim .sb-films__list li{color:#5C5C5C;transition:color .5s var(--e-out),opacity .5s var(--e-out),transform .6s var(--e-out);transition-delay:calc(var(--i,0) * 80ms)}
+.anim .sb-films__list li.is-on{color:var(--white);transition-delay:0s}
+.anim .sb-films__list li.is-on::after{transform:scaleX(1);transition:transform var(--sb-dwell,2600ms) linear}
+.anim .sb-films__list:not(.sb-on) li{opacity:0;transform:translate3d(0,12px,0)}
+
+/* beat 3: the LED programme */
+.sb-led__text{grid-column:1 / span 7}
+.sb-led__fig{grid-column:1 / -1;margin-top:var(--s-ht)}
+
+/* beat 4: the legibility test, rebuilt as a size ladder */
+.sb-test__text{grid-column:1 / span 5}
+.sb-test__text .ticks{margin-top:20px}
+.sb-test__text .cap{margin-top:16px}
+.sb-ladder{grid-column:7 / -1;margin:0}
+.sb-ladder__panel{background:#000;border-radius:var(--r-img);overflow:hidden;padding:10px 0}
+.sb-ladder__panel+.sb-ladder__panel{margin-top:var(--s-mm)}
+.sb-ladder__panel--red{background:var(--sb-led-red)}
+.sb-row{display:block;position:relative}
+.sb-row+.sb-row{border-top:1px solid #141414}
+.sb-ladder__panel--red .sb-row+.sb-row{border-top-color:rgba(0,0,0,.18)}
+.sb-row img{width:calc(var(--w) / 705 * 100%);height:auto}
+.sb-strip{grid-column:1 / -1;margin-top:var(--sb-beat)}
+.sb-strip__view{background:#000;border-radius:var(--r-img);overflow:hidden}
+.sb-strip__view img{width:100%;height:auto}
+.anim .sb-ladder:not(.sb-on) .sb-row{opacity:0}
+.anim .sb-ladder.sb-on .sb-row{animation:sb-flick .55s steps(1,end) calc(var(--i,0) * 70ms) both}
+@keyframes sb-flick{0%{opacity:0}20%{opacity:1}35%{opacity:.2}55%{opacity:1}70%{opacity:.6}100%{opacity:1}}
+
+/* beat 5: standees, flags, X-banners, shelf barcodes (text only) */
+.sb-pos__text{grid-column:1 / span 6}
+.sb-pos .ticks{grid-column:7 / span 6;margin-top:0}
+
+/* =================================================================== 06 PRINT */
+.sb-print .svc-text .ticks{margin-top:var(--s-tl)}
+.sb-sheet{position:relative;border-radius:4px;overflow:hidden;background:#ddd;
+  box-shadow:0 1px 1px rgba(0,0,0,.35),0 30px 60px -24px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.04)}
+.sb-sheet img{width:100%;height:auto}
+.anim .sb-sheet{transition:opacity .45s ease,transform .8s var(--e-out),box-shadow .8s var(--e-out)}
+.anim [data-sb]:not(.sb-on) .sb-sheet{opacity:0;transform:translate3d(0,-14px,0) scale(1.035);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.anim [data-sb] .sb-sheet:nth-child(2){transition-delay:.14s}
+
+/* the quiet pulled figure */
+.sb-fig{margin:0 0 20px;display:flex;align-items:baseline;gap:.2em;font-family:var(--f-display);color:var(--white);line-height:.9}
+.sb-fig__n{font-size:clamp(72px,9vw,132px);letter-spacing:-.04em}
+.sb-fig__u{font-size:clamp(26px,2.6vw,38px);letter-spacing:-.01em;color:var(--body)}
+.sb-fig+p{color:var(--body);max-width:36em}
+
+/* beat 1: catalog cover + inside page, figure beside */
+.sb-cat__fig{grid-column:1 / span 7;grid-row:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:var(--gap)}
+.sb-cat__pages{grid-column:1 / -1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:var(--gap);align-items:start;padding-bottom:8px}
+.sb-cat__pages .sb-sheet:nth-child(1){grid-column:1 / span 4;grid-row:1;z-index:2}
+.sb-cat__pages .sb-sheet:nth-child(2){grid-column:4 / span 4;grid-row:1;z-index:1;margin-top:18%}
+.sb-cat__fig figcaption{grid-column:1 / -1}
+.sb-cat__fact{grid-column:9 / span 4;grid-row:1;align-self:end;padding-bottom:40px}
+
+/* beat 2: À Table */
+.sb-mag__text{grid-column:1 / span 5;grid-row:1;align-self:center}
+.sb-mag__text .ticks{margin-top:var(--s-tl)}
+.sb-mag__fig{grid-column:8 / -1;grid-row:1}
+
+/* =================================================================== 07 PACK */
+.sb-pack .svc-text p{max-width:36em}
+.sb-kebab__text{grid-column:7 / span 6;grid-row:1;align-self:center}
+.sb-kebab__text p{color:#3A3A3A;max-width:36em}
+.sb-kebab__fig{grid-column:1 / span 5;grid-row:1}
+.sb-kebab__fig .media{background:#B4ACA4}
+
+.sb-drive__text{grid-column:1 / span 5}
+.sb-drive__text p{color:#3A3A3A;max-width:36em}
+.sb-drive__side{grid-column:7 / span 6}
+.sb-drive__side .ticks{margin-top:0}
+.sb-drive__fig{grid-column:1 / -1;margin-top:var(--s-hm)}
+.sb-drive__fig>.sb-label{margin-bottom:24px;color:var(--pi-deep)}
+.sb-drive__grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:var(--gap);row-gap:32px}
+.sb-sq{position:relative;aspect-ratio:1;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 2px rgba(0,0,0,.05),0 18px 34px -24px rgba(0,0,0,.35)}
+.sb-sq img{width:83%;height:auto}
+.sb-sq__n{margin:14px 0 0;font:700 16px/1.3 var(--f-body);color:var(--ink)}
+.sb-sq__c{margin:4px 0 0;font:400 14px/1.3 var(--f-body);color:var(--mute-paper)}
+.sb-drive__rules{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:40px;padding-top:24px;border-top:1px solid var(--line-paper)}
+.sb-drive__rules p{grid-column:span 6;margin:0;font:400 18px/1.4 var(--f-body);color:#4A4A4A}
+.sb-drive__rules b{font-weight:700;color:var(--ink)}
+.anim .sb-drive__grid li img,.anim .sb-drive__grid li .sb-sq__n,.anim .sb-drive__grid li .sb-sq__c{transition:opacity .5s var(--e-out),transform .7s var(--e-out);transition-delay:calc(var(--i,0) * 160ms + 120ms)}
+.anim .sb-drive__grid:not(.sb-on) li img{opacity:0;transform:translate3d(0,16px,0) scale(.94)}
+.anim .sb-drive__grid:not(.sb-on) li .sb-sq__n,.anim .sb-drive__grid:not(.sb-on) li .sb-sq__c{opacity:0;transform:translate3d(0,6px,0)}
+
+/* ---------- tablet ---------- */
+@media (max-width:1100px) and (min-width:861px){
+  .sb-drive__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sb-films__list li{font-size:clamp(24px,2.6vw,30px)}
+}
+
+/* ---------- phone: each beat = sentence, then its piece ---------- */
+@media (max-width:860px){
+  :root{--sb-beat:88px}
+  .sb-b1__fig,.sb-b1__row{order:0}
+  .sb-b1__row{margin-top:0}
+  .sb-b1__row{min-height:0}
+  .sb-b1__panel{margin-left:0;padding:0;background:none;height:auto}
+  .sb-b1__panel::after{display:none}
+  .sb-b1__fig{margin-top:var(--s-ht)}
+  .sb-b1__fig .media img{aspect-ratio:4/3;object-fit:cover;object-position:62% 50%}
+  .sb-band__head{flex-direction:column;gap:6px}
+  .sb-band__track img{height:150px}
+  .sb-band__hint{display:block;margin-top:10px}
+  .sb-films__text,.sb-films__list{grid-row:auto}
+  .sb-films__list{margin-top:var(--s-ht)}
+  .sb-films__list li{grid-template-columns:40px 1fr;font-size:26px;padding:14px 0 16px}
+  .sb-led__fig{margin-top:var(--s-ht)}
+  .sb-ladder{margin-top:var(--s-ht)}
+  .sb-strip__view{overflow-x:auto;scrollbar-width:none}
+  .sb-strip__view::-webkit-scrollbar{display:none}
+  .sb-strip__view img{width:1100px;max-width:none}
+  .sb-pos .ticks{margin-top:var(--s-tl)}
+  .sb-cat__fact,.sb-cat__fig,.sb-mag__text,.sb-mag__fig,.sb-kebab__text,.sb-kebab__fig{grid-row:auto}
+  .sb-cat__fact{padding-bottom:0;margin-bottom:var(--s-ht)}
+  .sb-cat__pages{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:12px}
+  .sb-cat__pages .sb-sheet:nth-child(1){grid-column:1 / span 7}
+  .sb-cat__pages .sb-sheet:nth-child(2){grid-column:6 / -1}
+  .sb-mag__fig{margin-top:var(--s-ht)}
+  .sb-mag__fig .sb-sheet{width:82%}
+  .sb-kebab__fig{margin-top:var(--s-ht)}
+  .sb-drive__side{margin-top:var(--s-tl)}
+  .sb-drive__grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;row-gap:24px}
+  .sb-sq__n{font-size:15px}
+  .sb-drive__rules{grid-template-columns:minmax(0,1fr);row-gap:10px}
+  .sb-drive__rules p{grid-column:1 / -1;font-size:16px}
+}
+@media (min-width:600px) and (max-width:860px){
+  .sb-drive__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){
+  .sb-band__view{scroll-behavior:auto}
+}

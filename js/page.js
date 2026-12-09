@@ -74,21 +74,33 @@
     h.classList.add('is-split');
   }
 
-  /* ---------- fit the sign-off hashtag to its container ---------- */
+  /* ---------- fit the sign-off hashtag to its container, by ink (not by advance width) ---------- */
   var tag = doc.querySelector('.hashtag');
+  var cv = doc.createElement('canvas').getContext && doc.createElement('canvas').getContext('2d');
   function fitTag() {
     if (!tag) return;
-    tag.style.fontSize = '';
+    tag.style.fontSize = ''; tag.style.marginLeft = '';
+    var text = tag.textContent.replace(/\s+/g, '');
+    var cs = getComputedStyle(tag), fs = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0;
     var probe = doc.createElement('span');
     probe.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font:inherit;letter-spacing:inherit';
-    probe.textContent = tag.textContent.replace(/\s+/g, '');
+    probe.textContent = text;
     tag.appendChild(probe);
-    var avail = tag.clientWidth, w = probe.getBoundingClientRect().width;
+    var W = probe.getBoundingClientRect().width, avail = tag.clientWidth;
     probe.parentNode.removeChild(probe);
-    if (avail && w) {
-      var fs = parseFloat(getComputedStyle(tag).fontSize) * (avail / w) * 0.99;
-      tag.style.fontSize = Math.min(fs, 260).toFixed(2) + 'px';
+    if (!avail || !W) return;
+    var inkL = 0, inkR = W - ls;               // advance box of the run, without the trailing letter-spacing
+    if (cv) {
+      cv.font = '400 ' + fs + 'px ' + cs.fontFamily;
+      var first = cv.measureText(text.charAt(0)), last = cv.measureText(text.charAt(text.length - 1));
+      if (first.actualBoundingBoxLeft !== undefined) {
+        inkL = -first.actualBoundingBoxLeft;                       // gap between origin and the first ink
+        inkR = W - ls - (last.width - last.actualBoundingBoxRight); // minus the last glyph's right side bearing
+      }
     }
+    var k = avail / (inkR - inkL);
+    tag.style.fontSize = Math.min(fs * k, 260).toFixed(2) + 'px';
+    tag.style.marginLeft = (-inkL * k).toFixed(2) + 'px';
   }
 
   var heads = $$('[data-split]');
@@ -164,10 +176,10 @@
     else if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) {
         es.forEach(function (e) {
-          if (e.isIntersecting) { var p = vid.play(); if (p && p.catch) p.catch(function () {}); }
+          if (e.isIntersecting && e.intersectionRatio >= 0.3) { var p = vid.play(); if (p && p.catch) p.catch(function () {}); }
           else { vid.pause(); }
         });
-      }, { threshold: 0.05 }).observe(vid);
+      }, { threshold: [0, 0.3, 0.6] }).observe(vid);
     }
   }
 
@@ -176,9 +188,6 @@
      (fx.js) reports it is still settling. Subscribers: PI.onFrame(fn(state) -> bool). */
   var bar = doc.getElementById('progress');
   var topbar = doc.getElementById('topbar');
-  var rail = doc.querySelector('[data-rail]');
-  var railRow = rail && rail.querySelector('.rail-row');
-  var pars = $$('[data-par]');
   var ticking = false, subs = [];
 
   function requestTick() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
@@ -194,29 +203,37 @@
     if (bar) bar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, y / max)).toFixed(4) + ')';
     if (topbar) topbar.classList.toggle('solid', y > 40);
 
-    var motion = anim && vw > 860;
-    if (railRow) {
-      if (motion) {
-        var r = rail.getBoundingClientRect();
-        var p = (vh - r.top) / (vh + r.height);
-        p = Math.min(1, Math.max(0, p));
-        var dist = Math.max(0, railRow.scrollWidth - rail.clientWidth);
-        railRow.style.transform = 'translate3d(' + (-dist * p).toFixed(1) + 'px,0,0)';
-      } else {
-        railRow.style.transform = '';
-      }
-    }
-    pars.forEach(function (el) {
-      if (!motion) { el.style.transform = ''; return; }
-      var r = el.getBoundingClientRect();
-      if (r.bottom < -200 || r.top > vh + 200) return;
-      var c = (r.top + r.height / 2 - vh / 2) / vh; // -1..1 around centre
-      el.style.transform = 'translate3d(0,' + (c * parseFloat(el.getAttribute('data-par')) * 300).toFixed(1) + 'px,0)';
-    });
   }
   window.addEventListener('scroll', requestTick, { passive: true });
   window.addEventListener('load', requestTick);
   requestTick();
+
+  /* ---------- chapter rail: current chapter, visible only across the seven services ---------- */
+  var rail = doc.querySelector('.chapters');
+  if (rail && 'IntersectionObserver' in window) {
+    var links = $$('a', rail), secs = links.map(function (a) { return doc.querySelector(a.getAttribute('href')); });
+    var first = secs[0], lastSec = secs[secs.length - 1];
+    var setCur = function (id) {
+      links.forEach(function (a) { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      var s0 = doc.getElementById(id); rail.classList.toggle('on-paper', !!(s0 && s0.classList.contains('paper')));
+    };
+    var cio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) setCur(e.target.id); });
+    }, { rootMargin: '-45% 0px -54% 0px' });
+    secs.forEach(function (s0) { if (s0) cio.observe(s0); });
+    subs.push(function (st) {
+      if (!first || !lastSec) return false;
+      var on = first.getBoundingClientRect().top < st.vh * 0.5 && lastSec.getBoundingClientRect().bottom > st.vh * 0.5;
+      if (on !== rail.__on) { rail.__on = on; rail.classList.toggle('on', on); }
+      return false;
+    });
+  }
+
+  if (/[?&]grid=1\b/.test(location.search)) {
+    var ov = doc.createElement('div'); ov.className = 'grid-ov'; ov.setAttribute('aria-hidden', 'true');
+    ov.innerHTML = '<div class="wrap"><div class="g12">' + new Array(13).join('<i></i>') + '</div></div>';
+    doc.body.appendChild(ov);
+  }
 
   /* expose state for devices that want it */
   window.PI = window.PI || {};

@@ -12,7 +12,6 @@
   var qs = (function () { try { return new URLSearchParams(location.search); } catch (e) { return null; } })();
   var SHOT = !!(qs && qs.get("shot") === "1");
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-  var LOCK = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/></svg>';
 
   function h(tag, cls, html) { var n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
 
@@ -55,14 +54,14 @@
     shared.appendChild(h("p", "pi-campaign__shared-h", "What every offer shares"));
     var parts = h("ul", "pi-campaign__parts");
     var held = [];
-    [["date", "Date band", 750, 160, "Date band: DU 26 AU 29 NOVEMBRE"],
-     ["price", "Price box", 330, 222, "Red price box: les 5 kg à 25,99 €"],
-     ["origin", "Origin tag", 400, 160, "Origin tag: Origine Pays-Bas"]].forEach(function (p) {
+    [["date", "Date band", 725, 129, "Date band: DU 26 AU 29 NOVEMBRE"],
+     ["price", "Price box", 303, 193, "Red price box: les 5 kg à 25,99 €"],
+     ["origin", "Origin tag", 371, 129, "Origin tag: Origine Pays-Bas"]].forEach(function (p) {
       var li = h("li", "pi-campaign__part pi-campaign__part--" + p[0]);
       var fig = h("figure", "pi-campaign__fig");
       var wrap = h("span", "pi-campaign__pin");
       var img = new Image(p[2], p[3]); img.src = base + "pi_part_" + p[0] + ".webp"; img.alt = p[4]; img.decoding = "async";
-      var lock = h("span", "pi-campaign__lock", LOCK);
+      var lock = h("span", "pi-campaign__tick"); lock.setAttribute("aria-hidden", "true");
       wrap.appendChild(img); wrap.appendChild(lock);
       fig.appendChild(wrap); fig.appendChild(h("figcaption", "", p[1]));
       li.appendChild(fig); parts.appendChild(li);
@@ -119,10 +118,10 @@
       held.forEach(function (p, k) {
         var d = { duration: FLIP + 260, delay: k * 70, easing: "cubic-bezier(.16,1,.3,1)" };
         p.lock.animate([
-          { opacity: 0, transform: "scale(.4) rotate(-20deg)" },
-          { opacity: 1, transform: "scale(1.12) rotate(0deg)", offset: 0.28 },
-          { opacity: 1, transform: "scale(1)", offset: 0.72 },
-          { opacity: 0, transform: "scale(.9)" }
+          { opacity: 0, transform: "scale(1.025)" },
+          { opacity: 1, transform: "scale(1)", offset: 0.3 },
+          { opacity: 1, transform: "scale(1)", offset: 0.7 },
+          { opacity: 0, transform: "scale(1)" }
         ], d);
         p.img.animate([
           { transform: "none" },
