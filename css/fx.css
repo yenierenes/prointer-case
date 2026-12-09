@@ -99,6 +99,12 @@
 .fx-cursor.is-on .fx-cursor__label{opacity:1}
 .fx-cursor.is-hidden .fx-cursor__disc{transform:scale(0)}
 .fx-ptr .fan,.fx-ptr .table{perspective:1100px}
+/* tilt + glare (fx.js): one behaviour for every card-like piece of work; pointer devices only */
+.fx-ptr .fx-tilt-p{perspective:1100px}
+.fx-ptr .fx-tilt--rel{position:relative}
+.fx-ptr .fx-tilt-in{display:block;border-radius:inherit;overflow:hidden}
+.fx-glare{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;opacity:0;
+  background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.32),rgba(255,255,255,0) 52%);mix-blend-mode:soft-light}
 .fx-ptr .fan{cursor:grab;touch-action:pan-y}
 .fx-ptr .fan.is-drag{cursor:grabbing}
 .fx-ptr .fan.is-drag .fan-card{transition:transform .18s linear}

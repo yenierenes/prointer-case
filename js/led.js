@@ -25,15 +25,15 @@
     'a:Escalopes de poulet les 5 kg à | R:25,99 € | g:PETITS PRIX ! | a:Melon Charentais au kg | R:1,99 € | ' +
     'g:LES OFFRES GAGNANTES | a:Brochettes de bœuf marinées | R:15,99 € | w:Viande 100% halal certifiée';
   var BIG = [
-    { v: 34, t: 'w:Viande 100% halal certifiée | w:Origine sélectionnée | w:Fraîcheur bien préservée | ' +
+    { v: 20, t: 'w:Viande 100% halal certifiée | w:Origine sélectionnée | w:Fraîcheur bien préservée | ' +
       'w:Découpe par nos bouchers | w:Morceaux tendres et savoureux | w:Pour grillades et cuisine' },
-    { v: 46, t: 'g:DU BON AU BON PRIX ! | r:OFFRE FLASH | g:PETITS PRIX ! | g:LES OFFRES GAGNANTES | g:GRANDE RENTRÉE' },
-    { v: -30, t: 'a:Mandarines le filet de 1 kg | R:0,49 € | a:Escalopes de poulet les 5 kg à | R:25,99 € | ' +
+    { v: 30, t: 'g:DU BON AU BON PRIX ! | r:OFFRE FLASH | g:PETITS PRIX ! | g:LES OFFRES GAGNANTES | g:GRANDE RENTRÉE' },
+    { v: -20, t: 'a:Mandarines le filet de 1 kg | R:0,49 € | a:Escalopes de poulet les 5 kg à | R:25,99 € | ' +
       'a:Melon Charentais au kg | R:1,99 € | a:Brochettes de bœuf marinées | R:15,99 €' },
-    { v: 26, t: 'w:Du 1er au 6 décembre | w:Du 26 au 29 novembre | w:Du 20 juin au 23 juin | ' +
+    { v: 15, t: 'w:Du 1er au 6 décembre | w:Du 26 au 29 novembre | w:Du 20 juin au 23 juin | ' +
       'w:Du 25 août au 5 septembre | w:Origine Espagne | w:Origine Pays-Bas | w:Boucherie 1,99' }
   ];
-  var C = { white: '#ffffff', green: '#14b43c', greenTxt: '#35e05f', red: '#e3140d', black: '#000000' };
+  var C = { white: '#ffffff', green: '#00B538', red: '#E62623', black: '#000000' };   // Pro-Inter green and red at full strength
 
   function parseItems(str) {
     return str.split('|').map(function (s) { return s.trim(); }).filter(Boolean).map(function (s) {
@@ -119,7 +119,7 @@
       } else if (it.k === 'R') {                                // price tag: big integer, superscript €, decimals
         var p = /^\s*(\d+)\s*,\s*(\d+)/.exec(it.text) || [0, it.text.replace(/\D/g, ''), '00'];
         s.int = p[1]; s.dec = ',' + p[2];
-        s.fi = fnt(900, 0.96); s.fs = fnt(900, 0.44);
+        s.fi = fnt(900, 0.94); s.fs = fnt(900, 0.4);
         m.font = s.fi; s.iw = m.measureText(s.int).width;
         m.font = s.fs; s.sw = Math.max(m.measureText(s.dec).width, m.measureText('€').width);
         s.w = u * 0.22 + s.iw + u * 0.04 + s.sw + u * 0.2;
@@ -169,7 +169,7 @@
       var nw = cw / 2, nh = chh / 2, nx = document.createElement('canvas'); nx.width = nw; nx.height = nh;
       var nc = nx.getContext('2d'); nc.imageSmoothingEnabled = true; nc.imageSmoothingQuality = 'high';
       // last step: a firmer tone curve, as LED processors drive the panel (crisp edges, slightly blown whites)
-      if (nw <= W / SS && 'filter' in nc) nc.filter = 'contrast(1.28) saturate(1.12) brightness(1.04)';
+      if (nw <= W / SS && 'filter' in nc) nc.filter = 'contrast(1.35) saturate(1.2)';
       nc.drawImage(cur, 0, 0, nw, nh); cur = nx; cw = nw; chh = nh;
     }
     return { cv: cur, w: cw, h: chh, boxes: boxes };
@@ -183,19 +183,25 @@
   function hash(x, y) { var h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function tile(P) {
     var t = document.createElement('canvas'); t.width = P; t.height = P;
-    var tc = t.getContext('2d'), id = tc.createImageData(P, P), d = id.data, N = 4;
+    var tc = t.getContext('2d'), id = tc.createImageData(P, P), d = id.data, N = 4, mx = 0;
+    var q0 = P <= 4 ? 0.46 : 0.4;   // tiny device pitches: keep letters solid
     for (var y = 0; y < P; y++) for (var x = 0; x < P; x++) {
       var r = 0, g = 0, b = 0;
       for (var sy = 0; sy < N; sy++) for (var sx = 0; sx < N; sx++) {
         var dx = (x + (sx + 0.5) / N) / P - 0.5, dy = (y + (sy + 0.5) / N) / P - 0.5;
         var q = Math.pow(Math.pow(Math.abs(dx), 4) + Math.pow(Math.abs(dy), 4), 0.25);   // rounded square
-        var v = 1 - Math.min(1, Math.max(0, (q - 0.33) / 0.13));
+        // emitter fills ~80 % of the pitch at full value; thin soft edge, gap <= ~20 % of pitch
+        var v = 1 - Math.min(1, Math.max(0, (q - q0) / 0.07));
         v = v * v * (3 - 2 * v);
-        r += v * (0.96 - 0.22 * dx); g += v * 0.97; b += v * (0.96 + 0.22 * dx);         // emitters: red left, blue right
+        r += v; g += v; b += v;
       }
       var k = (y * P + x) * 4, n = N * N;
-      d[k] = Math.min(255, r / n * 255); d[k + 1] = Math.min(255, g / n * 255); d[k + 2] = Math.min(255, b / n * 255); d[k + 3] = 255;
+      d[k] = r / n * 255; d[k + 1] = g / n * 255; d[k + 2] = b / n * 255; d[k + 3] = 255;
+      if (d[k] > mx) mx = d[k];
     }
+    // normalise: emitter centres always reach full white, whatever the device pitch
+    var f = mx > 0 ? 255 / mx : 1;
+    for (var j = 0; j < d.length; j += 4) { d[j] = Math.min(255, d[j] * f); d[j + 1] = Math.min(255, d[j + 1] * f); d[j + 2] = Math.min(255, d[j + 2] * f); }
     tc.putImageData(id, 0, 0);
     return t;
   }
@@ -243,10 +249,10 @@
     sc.globalCompositeOperation = 'multiply';
     var mod = Math.max(16, Math.round(320 / pc));           // modules ~320 CSS px wide
     for (var m = 0, x = 0; x < cols; m++, x += mod) {
-      var g = Math.round(255 * (0.9 + 0.1 * hash(m + 1, this.idx + 3)));
-      sc.fillStyle = 'rgb(' + g + ',' + g + ',' + Math.round(g * (0.985 + 0.03 * hash(m, 9))) + ')';
+      var g = Math.round(255 * (0.975 + 0.025 * hash(m + 1, this.idx + 3)));    // mild module non-uniformity
+      sc.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')';
       sc.fillRect(x * P, 0, mod * P, st.height);
-      if (x > 0) { sc.fillStyle = 'rgb(150,150,150)'; sc.fillRect(x * P - 1, 0, Math.max(1, Math.round(P * 0.35)), st.height); }
+      if (x > 0) { sc.fillStyle = 'rgb(205,205,205)'; sc.fillRect(x * P - 1, 0, 1, st.height); }   // faint module joint
     }
     this.struct = st;
     return true;
@@ -258,12 +264,12 @@
   Strip.prototype.draw = function (t, power) {
     if (!this.art || !this.lc) return;
     var a = this.art, lc = this.lc, cols = this.cols, rows = this.rows, w = a.w;
-    var x0 = ((this.off % w) + w) % w;
+    var x0 = ((Math.round(this.off) % w) + w) % w;      // whole-LED steps, as a real strip scrolls: stays razor-sharp
     lc.globalCompositeOperation = 'source-over'; lc.globalAlpha = 1;
     lc.fillStyle = '#000'; lc.fillRect(0, 0, cols + 2, rows);
     lc.imageSmoothingEnabled = true;
     lc.globalAlpha = power;
-    for (var x = -x0; x < cols; x += w) lc.drawImage(a.cv, x, 0);          // sub-pixel position: interpolated like a video processor
+    for (var x = -x0; x < cols; x += w) lc.drawImage(a.cv, x, 0);
     // price tags pulse once each time one scrolls into view
     lc.globalCompositeOperation = 'lighter';
     var live = !still();
@@ -303,7 +309,7 @@
     if (this.big) {
       defs = BIG.map(function (d) { return { v: d.v, items: parseItems(d.t) }; });
       if (custom) custom.split('||').forEach(function (t, i) { if (defs[i] && t.trim()) defs[i].items = parseItems(t); });
-    } else defs = [{ v: 40, items: parseItems(custom || THIN) }];
+    } else defs = [{ v: 30, items: parseItems(custom || THIN) }];   // LED px/s: 30 = one step every 2 frames at 60 Hz
 
     el.classList.add('pi-led', this.big ? 'pi-led--big' : 'pi-led--thin', 'pi-led--live');
     el.setAttribute('role', 'img');
@@ -352,7 +358,7 @@
 
   Sign.prototype.pitch = function () {
     var narrow = (window.innerWidth || 1440) <= 600;
-    return this.big ? (narrow ? 2.5 : 4) : (narrow ? 2.5 : 3);
+    return this.big ? (narrow ? 2 : 3) : 2;     // fine pitch: text must read like normal bold type
   };
   Sign.prototype.layout = function (force) {
     var dpr = Math.min(3, window.devicePixelRatio || 1), pitch = this.pitch(), self = this;

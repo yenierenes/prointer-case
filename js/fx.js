@@ -70,7 +70,7 @@
     tio.observe(tag);
   }
 
-  /* ---------- pointer: dot / labelled disc, gentle tilt on posts and covers, magnetic CTAs, fan drag ---------- */
+  /* ---------- pointer: dot / labelled disc, tilt + glare on every piece of work, magnetic CTAs, fan drag ---------- */
   var P = { x: 0, y: 0, in: false, label: '' };
   var cursor, cLabel, cx = 0, cy = 0, started = false, tilts = [], magnets = [], fan = doc.querySelector('.fan');
   if (ptr) {
@@ -81,17 +81,53 @@
     if (fan) fan.setAttribute('data-cursor', 'Drag');
     $$('.cta-btn, .topbar-cta').forEach(function (a) { a.setAttribute('data-cursor', "Let's talk"); magnets.push({ el: a, x: 0, y: 0 }); });
 
-    $$('.fan-card, .cover').forEach(function (el) {
-      var t = { el: el, x: 0, y: 0, tx: 0, ty: 0 };
+    /* tilt + glare: ONE hover for every card-like piece of real work (opt in with data-tilt; the list below
+       covers the existing pieces so the section builders need not edit anything). Up to 8deg, one eased
+       return (lerp .12 per frame), one soft glare that follows the pointer. The tilt uses the `rotate`
+       property, so it composes with any `transform` the scenes animate; if the piece already animates or
+       sets `rotate` itself, the tilt goes on its first child or an injected inner wrapper instead. */
+    var TILT_SEL = '[data-tilt], .fan-card, .cover, .rail-card, .run-card,' +
+      ' .sa-post, .sa-logo .sa-tile, .sa-piece--type .sa-tile, .sa-otag, .sa-voice, .sa-s3-box .media, .sa-c2 .media,' +
+      ' .sb-sheet, .sb-kebab__fig .media, .sb-sq';
+    var tiltEls = $$(TILT_SEL).filter(function (el, i, all) {
+      for (var p = el.parentElement; p; p = p.parentElement) if (all.indexOf(p) > -1) return false; // outermost only
+      return true;
+    });
+    var tiltTarget = function (el) {
+      var cs = getComputedStyle(el);
+      var busy = el.style.rotate || (cs.rotate && cs.rotate !== 'none') || (cs.animationName && cs.animationName !== 'none');
+      if (!busy) return el;
+      var c = el.children.length === 1 ? el.firstElementChild : null;
+      if (c && c.tagName !== 'IMG' && c.tagName !== 'svg' && getComputedStyle(c).rotate === 'none') return c;
+      var w = doc.createElement('span'); w.className = 'fx-tilt-in';
+      while (el.firstChild) w.appendChild(el.firstChild);
+      el.appendChild(w); return w;
+    };
+    tiltEls.forEach(function (el) {
+      var tg = tiltTarget(el), par = tg.parentElement;
+      tg.classList.add('fx-tilt');
+      if (getComputedStyle(tg).position === 'static') tg.classList.add('fx-tilt--rel');
+      if (par) par.classList.add('fx-tilt-p');
+      var g = doc.createElement('span'); g.className = 'fx-glare'; g.setAttribute('aria-hidden', 'true'); tg.appendChild(g);
+      var t = { el: tg, g: g, x: 0, y: 0, a: 0, tx: 0, ty: 0, ta: 0 };
+      el.addEventListener('pointerenter', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+        if (par) { // keep the vanishing point on this piece, whatever else shares the parent
+          var pr = par.getBoundingClientRect(), r = tg.getBoundingClientRect();
+          par.style.perspectiveOrigin = (r.left - pr.left + r.width / 2).toFixed(0) + 'px ' + (r.top - pr.top + r.height / 2).toFixed(0) + 'px';
+        }
+      });
       el.addEventListener('pointermove', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
         var r = el.getBoundingClientRect();
         t.tx = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1);
         t.ty = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1);
-        kick();
+        t.ta = 1; kick();
       });
-      el.addEventListener('pointerleave', function () { t.tx = 0; t.ty = 0; kick(); });
+      el.addEventListener('pointerleave', function () { t.tx = 0; t.ty = 0; t.ta = 0; kick(); });
       tilts.push(t);
     });
+    window.PI_FX.tilts = tilts;
 
     if (fan) {
       var drag = null;
@@ -166,11 +202,15 @@
       if (P.label !== shownLabel) { shownLabel = P.label; if (P.label) cLabel.textContent = P.label; cursor.classList.toggle('is-on', !!P.label); }
       for (var ti = 0; ti < tilts.length; ti++) {
         var T = tilts[ti];
-        if (!T.tx && !T.ty && !T.x && !T.y) continue;
-        T.x = lerp(T.x, T.tx, 0.12); T.y = lerp(T.y, T.ty, 0.12);
-        if (Math.abs(T.x - T.tx) < 0.002 && Math.abs(T.y - T.ty) < 0.002) { T.x = T.tx; T.y = T.ty; } else more = true;
+        if (!T.ta && !T.a && !T.tx && !T.ty && !T.x && !T.y) continue;
+        T.x = lerp(T.x, T.tx, 0.12); T.y = lerp(T.y, T.ty, 0.12); T.a = lerp(T.a, T.ta, 0.12);
+        if (Math.abs(T.x - T.tx) < 0.002 && Math.abs(T.y - T.ty) < 0.002 && Math.abs(T.a - T.ta) < 0.005) { T.x = T.tx; T.y = T.ty; T.a = T.ta; }
+        else more = true;
         var mag = Math.min(1, Math.sqrt(T.x * T.x + T.y * T.y));
-        T.el.style.rotate = mag < 0.002 ? '' : (-T.y).toFixed(3) + ' ' + T.x.toFixed(3) + ' 0 ' + (mag * 4).toFixed(2) + 'deg';
+        T.el.style.rotate = mag < 0.002 ? '' : (-T.y).toFixed(3) + ' ' + T.x.toFixed(3) + ' 0 ' + (mag * 8).toFixed(2) + 'deg';
+        T.g.style.opacity = T.a.toFixed(3);
+        T.g.style.setProperty('--gx', (T.x * 50 + 50).toFixed(1) + '%');
+        T.g.style.setProperty('--gy', (T.y * 50 + 50).toFixed(1) + '%');
       }
       for (var mi = 0; mi < magnets.length; mi++) {
         var M = magnets[mi], mr = M.el.getBoundingClientRect();

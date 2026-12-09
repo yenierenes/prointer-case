@@ -27,10 +27,10 @@
 /* bloom: blurred copy of the picture, allowed to spill a few px past the glass onto the bezel */
 .pi-led__bloom{
   position:absolute; pointer-events:none; display:block;
-  filter:blur(4px) saturate(1.2) brightness(1.15); opacity:.3; mix-blend-mode:screen;
+  filter:blur(2px); opacity:.12; mix-blend-mode:screen;   /* faint halo only, no blur over glyphs */
   -webkit-clip-path:inset(-8px -8px -8px -8px); clip-path:inset(-8px -8px -8px -8px);
 }
-.pi-led--big .pi-led__bloom{ filter:blur(5px) saturate(1.2) brightness(1.15); }
+.pi-led--big .pi-led__bloom{ filter:blur(2px); }
 /* glass: faint reflection, darker towards the bottom edge */
 .pi-led__sheen{
   position:absolute; inset:0; pointer-events:none; border-radius:inherit;
@@ -51,6 +51,6 @@
   [data-pi="led"]:not([data-size="big"]){ height:56px; }
   [data-pi="led"][data-size="big"]{ aspect-ratio:16/10; }
   .pi-led--big .pi-led__cab{ padding:5px; gap:3px; }
-  .pi-led__bloom{ filter:blur(3.5px) saturate(1.15) brightness(1.1); }
+  .pi-led__bloom{ filter:blur(1.5px); }
   [data-pi="led"]:not(.pi-led--live)::after{ font-size:15px; }
 }
