@@ -1,0 +1,107 @@
+/* Device: journey — "One promise, from feed to shelf." Pinned scroll scene. Scoped under .pi-journey / [data-pi="journey"] */
+[data-pi="journey"]{
+  --j-green:var(--pi-green,#00B538); --j-deep:var(--pi-deep,#005D3C); --j-led:var(--pi-led,#FF2A1F);
+  --j-mute:var(--mute,#9A9A9A); --j-line:var(--line,#2E2E2E); --j-white:var(--white,#fff);
+  display:block; position:relative; color:var(--body,#CFCFCF); font-family:var(--f-body,system-ui,sans-serif);
+}
+[data-pi="journey"] *,[data-pi="journey"] *::before,[data-pi="journey"] *::after{box-sizing:border-box}
+
+/* ---------- pinned scene: only once JS has initialised, on desktop, with motion allowed ---------- */
+.pi-journey__pin{display:none}
+@media (min-width:861px) and (prefers-reduced-motion:no-preference){
+  .pi-journey--js{height:250vh}
+  .pi-journey--js .pi-journey__pin{display:block;position:sticky;top:0;height:100vh;min-height:620px;overflow:hidden}
+  .pi-journey--js .pi-journey__row-wrap{display:none}
+  .pi-journey--js.pi-journey--shot{height:auto}
+  .pi-journey--js.pi-journey--shot .pi-journey__pin{position:relative;height:900px}
+}
+
+.pi-journey__line{position:absolute;z-index:7;left:var(--gut,80px);right:var(--gut,80px);top:5.5%;margin:0;
+  font-family:var(--f-display);font-weight:400;line-height:.98;letter-spacing:-.025em;color:var(--j-white)}
+.pi-journey__line em{font-family:var(--f-light);font-style:normal}
+
+.pi-journey__band{position:absolute;inset:0;overflow:hidden;z-index:1;will-change:transform}
+.pi-journey__band-in{position:absolute;inset:0;will-change:transform}
+.pi-journey__band svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+
+/* phone */
+.pi-journey__phone{position:absolute;z-index:3;background:#0c0c0c;border:1.5px solid #2f2f2f;box-shadow:0 50px 90px -40px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,255,255,.05)}
+.pi-journey__screen{position:absolute;overflow:hidden;background:#fafafa}
+.pi-journey__notch{position:absolute;left:50%;top:2.2%;width:30%;height:3.6%;transform:translateX(-50%);background:#0c0c0c;border-radius:99px;z-index:2}
+.pi-journey__head{position:absolute;left:0;right:0;display:flex;align-items:center;gap:7%;padding:0 6%}
+.pi-journey__avatar{flex:none;border-radius:50%;background:var(--j-green);box-shadow:0 0 0 2px #fafafa,0 0 0 4px var(--j-green)}
+.pi-journey__sk{display:block;height:7px;border-radius:4px;background:#dcdcdc}
+.pi-journey__slot{position:absolute;left:0;overflow:hidden;background:#e9e9e9}
+.pi-journey__slot img{display:block;width:100%;height:100%;object-fit:cover}
+.pi-journey__foot{position:absolute;left:0;right:0;padding:0 6%}
+.pi-journey__icons{display:flex;gap:6%;margin-bottom:12px}
+.pi-journey__icons i{display:block;width:18px;height:18px;border:2px solid #2b2b2b;border-radius:5px}
+
+/* stops: sit on the band, dim until reached */
+.pi-journey__stop{position:absolute;z-index:4;margin:0;will-change:transform,opacity}
+.pi-journey__stop img{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 26px 44px -22px rgba(0,0,0,.95)}
+.pi-journey__ring{position:absolute;inset:-7px;border:2px solid var(--j-green);border-radius:11px;opacity:0;pointer-events:none}
+.pi-journey__stop figcaption{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);font:700 12px/1.3 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--j-white);white-space:nowrap}
+.pi-journey__stop figcaption small{display:block;margin-top:3px;font-weight:400;letter-spacing:0;text-transform:none;font-size:12px;color:var(--j-mute);text-align:center}
+
+/* coded LED strip */
+.pi-journey__led{position:relative;overflow:hidden;background:#070707;border-radius:4px;box-shadow:0 0 0 2px #1f1f1f,0 0 0 3px #3a3a3a,0 24px 44px -20px rgba(0,0,0,.95)}
+.pi-journey__led::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.04) 35%,transparent 40%) 0 0/4px 4px;pointer-events:none}
+.pi-journey__led-txt{position:absolute;left:0;top:50%;white-space:nowrap;color:var(--j-led);font-weight:900;text-transform:uppercase;letter-spacing:.05em;line-height:1;
+  text-shadow:0 0 8px rgba(255,42,31,.6);
+  -webkit-mask-image:radial-gradient(circle,#000 54%,transparent 64%);mask-image:radial-gradient(circle,#000 54%,transparent 64%);
+  -webkit-mask-size:4px 4px;mask-size:4px 4px;will-change:transform}
+
+/* destination: shelf edge + waiting slot */
+.pi-journey__shelf-edge{position:absolute;z-index:2;right:0;border-radius:3px 0 0 3px;
+  background:linear-gradient(#3b3b3b 0,#2a2a2a 14%,#1b1b1b 60%,#151515 100%);box-shadow:0 30px 50px -20px rgba(0,0,0,.9)}
+.pi-journey__shelf-edge::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(255,255,255,.18)}
+.pi-journey__shelf{position:absolute;z-index:3;border:2px dashed #4a4a4a;border-radius:10px;background:rgba(255,255,255,.025);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:700 13px/1 var(--f-body);letter-spacing:.18em;text-transform:uppercase;color:#6a6a6a}
+.pi-journey__shelf b{display:block;width:34%;aspect-ratio:1;border-radius:6px;border:2px dashed #3d3d3d}
+.pi-journey__pulse{position:absolute;z-index:4;border:2px solid var(--j-green);border-radius:12px;opacity:0;pointer-events:none;will-change:transform,opacity}
+
+/* travelling post → shelf tag */
+.pi-journey__card{position:absolute;left:0;top:0;z-index:6;border-radius:10px;overflow:hidden;transform-origin:50% 50%;will-change:transform;
+  box-shadow:0 34px 60px -26px rgba(0,0,0,.95);background:var(--j-deep)}
+.pi-journey__card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pi-journey__card img+img{opacity:0}
+
+/* progress labels */
+.pi-journey__steps{position:absolute;z-index:7}
+.pi-journey__steps ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,1fr)}
+.pi-journey__steps li{position:relative;padding-top:14px;font:700 13px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:#5c5c5c;white-space:nowrap;transition:color .4s var(--e-out)}
+.pi-journey__steps li span{display:inline-block;margin-right:7px;font-weight:400;color:#4a4a4a}
+.pi-journey__steps li.is-on{color:var(--j-white)}
+.pi-journey__steps li.is-on span{color:var(--j-green)}
+.pi-journey__track{position:absolute;left:0;right:0;top:0;height:2px;background:var(--j-line)}
+.pi-journey__fill{position:absolute;inset:0;background:var(--j-green);transform-origin:0 50%;transform:scaleX(0);will-change:transform}
+
+/* ---------- static row (no JS, phones, reduced motion) ---------- */
+.pi-journey__row-wrap{padding:0 var(--gut,20px)}
+.pi-journey__row-line{margin:0 0 28px;font-family:var(--f-display);font-weight:400;font-size:clamp(34px,5vw,72px);line-height:1;letter-spacing:-.02em;color:var(--j-white)}
+.pi-journey__row-line em{font-family:var(--f-light);font-style:normal}
+.pi-journey__row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:0;padding:0;list-style:none}
+.pi-journey__row li{min-width:0}
+.pi-journey__row figure{margin:0}
+.pi-journey__row-lab{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 13px/1 var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--j-white)}
+.pi-journey__row-lab span{font-weight:400;color:var(--j-green)}
+.pi-journey__row-lab::after{content:"";flex:1;height:1px;background:var(--j-line)}
+.pi-journey__row li:last-child .pi-journey__row-lab::after{display:none}
+.pi-journey__media{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#1a1a1a}
+.pi-journey__media img{display:block;width:100%;height:100%;object-fit:cover}
+.pi-journey__media--led{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 8%;background:#161616}
+.pi-journey__media--led .pi-journey__led{width:100%;height:auto;aspect-ratio:9/1;min-height:24px}
+.pi-journey__media--led .pi-journey__led-txt{font-size:15px;transform:translate(-4%,-50%)}
+.pi-journey__media--led figcaption,.pi-journey__media--led p{margin:0;text-align:center;font:400 13px/1.35 var(--f-body);color:var(--j-mute)}
+
+@media (max-width:860px){
+  .pi-journey__row-wrap{padding:0}
+  .pi-journey__row-line{padding:0 var(--gut,20px)}
+  .pi-journey__row{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 var(--gut,20px);padding:0 var(--gut,20px) 8px;scrollbar-width:none}
+  .pi-journey__row::-webkit-scrollbar{display:none}
+  .pi-journey__row li{flex:0 0 min(76%,320px);scroll-snap-align:start}
+}
+
+/* page integration: breathing room for the static row (no JS, phones, reduced motion) */
+.pi-journey__row-wrap{padding-top:clamp(72px,8vw,128px);padding-bottom:clamp(72px,8vw,128px)}

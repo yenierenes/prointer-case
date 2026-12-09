@@ -1,0 +1,68 @@
+/* Device: prices — Impact in Numbers set as Pro-Inter price tags. Scoped under [data-pi="prices"] / .pi-prices */
+[data-pi="prices"]{
+  --pr-red:var(--pi-red,#E62623); --pr-ink:#0d0d0d; --pr-note:var(--body,#CFCFCF); --pr-line:var(--line,#2E2E2E);
+  display:block; position:relative; font-family:var(--f-body,system-ui,sans-serif); color:var(--pr-note);
+}
+[data-pi="prices"] *,[data-pi="prices"] *::before,[data-pi="prices"] *::after{box-sizing:border-box}
+[data-pi="prices"]>ol,[data-pi="prices"]>ul{
+  list-style:none; margin:0; padding:0;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(56px,6vw,88px) clamp(20px,3vw,48px);
+}
+[data-pi="prices"] li{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;position:relative;padding-top:34px}
+
+/* the string the tag hangs from */
+[data-pi="prices"] li::before{content:"";position:absolute;left:50%;top:0;width:1px;height:34px;background:linear-gradient(var(--pr-line),#5a5a5a)}
+[data-pi="prices"] li::after{content:"";position:absolute;left:50%;top:27px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;border:1.5px solid #6a6a6a;background:var(--bg,#121212);z-index:3}
+.pi-prices--armed li::after{transition:opacity .4s}
+.pi-prices__swing{display:flex;flex-direction:column;align-items:center;width:100%;transform-origin:50% -34px}
+
+/* label: the black pill that sits on the tag, like "LES 5 KG À" */
+[data-pi="prices"] li span:not([class]),.pi-prices__label{
+  order:1; position:relative; z-index:2; display:inline-block; max-width:92%;
+  margin:0 0 -15px; padding:8px 14px 7px; border-radius:7px; background:var(--pr-ink); color:#fff;
+  font:900 13px/1.15 var(--f-body); letter-spacing:.06em; text-transform:uppercase;
+}
+/* value: the red price box */
+[data-pi="prices"] li strong,.pi-prices__value{
+  order:2; position:relative; display:flex; align-items:center; justify-content:center; width:100%;
+  max-width:400px; min-height:clamp(180px,15.5vw,224px); padding:32px 18px 18px; border-radius:8px;
+  background:var(--pr-red); color:#fff;
+  box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 22px 40px -24px rgba(0,0,0,.8);
+  font:900 clamp(88px,9.6vw,148px)/.8 var(--f-body); letter-spacing:-.045em;
+}
+[data-pi="prices"] li em,.pi-prices__note{order:3;display:block;max-width:30ch;margin:18px auto 0;font:400 16px/1.45 var(--f-body);font-style:normal;color:var(--pr-note)}
+
+/* split numerals (JS): big integer, raised unit on top, decimals below — the way the tags set 25,99 € */
+.pi-prices__num{display:inline-flex;align-items:stretch;line-height:.8}
+.pi-prices__big{display:inline-block;text-align:right;font-variant-numeric:tabular-nums}
+.pi-prices__side{display:inline-flex;flex-direction:column;justify-content:space-between;align-items:flex-start;margin-left:.04em;padding:.02em 0 .0em}
+.pi-prices__side--pre{margin:0 .03em 0 0;justify-content:flex-start}
+.pi-prices__unit,.pi-prices__dec{font-size:.42em;line-height:.85;letter-spacing:-.02em}
+.pi-prices__unit{margin-top:.04em}
+.pi-prices__dec{margin-bottom:-.02em}
+.pi-prices__sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* arrival: a slight swing, then rest */
+.pi-prices--armed li .pi-prices__swing{opacity:0;transform:translateY(-16px) rotate(-8deg)}
+.pi-prices--armed li .pi-prices__note{opacity:0;transform:translateY(10px)}
+.pi-prices--armed li.is-in .pi-prices__swing{animation:pi-prices-swing 1.7s cubic-bezier(.33,0,.2,1) both;animation-delay:var(--d,0ms)}
+.pi-prices--armed li.is-in .pi-prices__note{opacity:1;transform:none;transition:opacity .7s var(--e-out),transform .9s var(--e-out);transition-delay:calc(var(--d,0ms) + 350ms)}
+@keyframes pi-prices-swing{
+  0%{opacity:0;transform:translateY(-16px) rotate(-8deg)}
+  22%{opacity:1;transform:translateY(0) rotate(4.5deg)}
+  44%{transform:rotate(-2.4deg)}
+  64%{transform:rotate(1.1deg)}
+  82%{transform:rotate(-.4deg)}
+  100%{opacity:1;transform:none}
+}
+
+@media (max-width:980px){
+  [data-pi="prices"]>ol,[data-pi="prices"]>ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:600px){
+  [data-pi="prices"]>ol,[data-pi="prices"]>ul{grid-template-columns:1fr;gap:52px}
+  [data-pi="prices"] li strong,.pi-prices__value{min-height:160px;font-size:104px}
+}
+@media (prefers-reduced-motion:reduce){
+  .pi-prices--armed li .pi-prices__swing,.pi-prices--armed li .pi-prices__note{opacity:1;transform:none;animation:none!important;transition:none!important}
+}

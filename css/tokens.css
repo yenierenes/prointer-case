@@ -1,0 +1,22 @@
+/* Pro-Inter case page — shared tokens. Every file of the page uses these; nobody redefines them. */
+@font-face{font-family:"Mandioca";src:url("../fonts/mandioca-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Mandioca";src:url("../fonts/mandioca-700.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Mandioca";src:url("../fonts/mandioca-900.woff2") format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"NL Display";src:url("../fonts/nl-title.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"NL Light";src:url("../fonts/nl-light.woff2") format("woff2");font-weight:400;font-display:swap}
+
+:root{
+  /* agency frame (nuanslab.com) */
+  --bg:#121212; --paper:#EEEEEE; --white:#FFFFFF; --body:#CFCFCF; --mute:#9A9A9A; --line:#2E2E2E; --ink:#121212;
+  --acc:#FF3913;                    /* agency accent: tiny doses only (a dot, a hairline, the CTA) */
+  /* client (Pro-Inter): only inside Pro-Inter material and the devices derived from it */
+  --pi-deep:#005D3C; --pi-green:#00B538; --pi-leaf:#5DAA57; --pi-red:#E62623; --pi-cream:#F6F1E6; --pi-led:#FF2A1F;
+  /* type */
+  --f-display:"NL Display","Mandioca",system-ui,sans-serif;   /* headings */
+  --f-light:"NL Light","NL Display",system-ui,sans-serif;     /* the thin accent word inside a heading */
+  --f-body:"Mandioca",system-ui,sans-serif;                   /* text, labels (400/700/900) */
+  /* layout */
+  --wrap:1280px; --gut:clamp(20px,5.5vw,80px); --gap:24px; --sec:clamp(88px,11vw,160px);
+  /* motion */
+  --e-out:cubic-bezier(.16,1,.3,1); --e-inout:cubic-bezier(.76,0,.24,1);
+}
